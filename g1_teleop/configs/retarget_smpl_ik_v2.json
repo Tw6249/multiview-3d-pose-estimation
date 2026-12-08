@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "source": "Routes 2 & 3 opt-in enhancement (2026-11-22): SMPL-IK v2 with 3x3 anisotropic 2-view leg fusion, Cauchy IRLS, causal SE(3) Pelvis 6D MHE, 5-frame leg recovery ramp, and 2nd-order constant-velocity angular acceleration smoothness.",
+  "notes": "Used by g1_teleop/retargeting/smpl_ik_v2.py (SmplIkV2Retargeter). Inherits base SMPL-IK parameters from configs/retarget_smpl_ik.json. Pairs with SONIC Mode 2 ('encoder_mode=smpl') in two documented profiles: Route 2 low-latency ('neutral_beta' + wbc_sonic_lowlat preview_s=0.06 s) and Route 3 steady-state smooth ('fitted_beta' + wbc_sonic preview_s=0.18 s). Pure NumPy/SciPy (Python 3.10+ compatible). Simulation / replay validated only; not a real-robot validation.",
+  "base_config": "retarget_smpl_ik",
+  "output_shape_mode": "fitted_beta",
+  "profiles": {
+    "lowlat_neutral": {
+      "output_shape_mode": "neutral_beta",
+      "recommended_policy": "sonic_lowlat",
+      "recommended_preview_s": 0.06,
+      "summary": "Route 2: lowest latency (112-160 ms), best 5-ep net tracking & indoor turning tilt (6.15 deg), high 2-view knee accuracy (1.0-1.5 deg)."
+    },
+    "steady_v11": {
+      "output_shape_mode": "fitted_beta",
+      "recommended_policy": "sonic",
+      "recommended_preview_s": 0.18,
+      "summary": "Route 3: lowest shaking (0.396-0.461 deg) and fewest extra/short shuffles (37/40) for calm walking demos; more conservative on slow in-place turns."
+    }
+  },
+  "mhe_2v": {
+    "sigma_ref_m": 0.025,
+    "cov_alpha_34v": 1.0,
+    "cov_alpha_2v": 1.5,
+    "max_2v_reproj_px": 10.0,
+    "bone_tol_ratio": 0.18,
+    "max_min_eig_std_m": 0.08,
+    "cauchy_c": 4.0,
+    "recovery_ramp_frames": 5,
+    "vel_pred_gamma": 0.65,
+    "leg_acc_boost": 2.0,
+    "pelvis_heading_prior_mult": 1.8,
+    "omega_ema_tau_s": 0.04
+  },
+  "pelvis_mhe": {
+    "horizon": 8,
+    "w_pos": 4000.0,
+    "w_rot": 1200.0,
+    "w_pos_acc": 0.002,
+    "w_rot_acc": 0.0015,
+    "w_pos_vel": 0.05,
+    "w_rot_vel": 0.025,
+    "w_arr_pos": 200.0,
+    "w_arr_rot": 100.0,
+    "cauchy_pos_m": 0.035,
+    "cauchy_rot_deg": 8.0,
+    "iters": 2,
+    "reset_gap_s": 0.25
+  }
+}

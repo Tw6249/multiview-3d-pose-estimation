@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "notes": "Work package 'twist' manifest fragment (merged by g1_teleop.assets). Clone files: YanjieZe/TWIST@42d8c134739eee51f28d7cc0ff72a86728afb8dc cloned 2026-11-11 into outputs/third_party/TWIST (git-ignored). Generated files: written by g1_teleop/tools/twist_export_onnx.py into outputs/g1_teleop/twist/models/ (git-ignored); their sha256 pins the export that was verified.",
+  "assets": {
+    "twist_general_tracker_pt": {
+      "path": "outputs/third_party/TWIST/assets/twist_general_motion_tracker.pt",
+      "sha256": "0ec24c54c1e1502f5c7bd27efb39ecc0630c06b5c01dc640a6d493d672fc515c",
+      "kind": "file",
+      "provenance": "YanjieZe/TWIST@42d8c134 assets/twist_general_motion_tracker.pt: TorchScript archive '0927_twist_rlbcstu-47500-jit' (README: trained student checkpoint, general motion tracker); 23 actions, 1155-d observation",
+      "license": "MIT (TWIST repository LICENSE)"
+    },
+    "twist_mjcf_sim2sim_wrist_roll": {
+      "path": "outputs/third_party/TWIST/assets/g1/g1_sim2sim_with_wrist_roll.xml",
+      "sha256": "2f3eecedd64e9ec8b187bbb2e1cbfb297c13a3b6d588f2bb235c47e2d10181ad",
+      "kind": "file",
+      "provenance": "YanjieZe/TWIST@42d8c134 MJCF used by deploy_real/server_low_level_g1_sim.py (25 hinge joints = 23 policy joints + 2 wrist roll, torque motors, 1 ms PGS, pelvis IMU site); meshes from assets/g1/meshes",
+      "license": "MIT (TWIST repository); G1 meshes Unitree"
+    },
+    "twist_g1_meshes": {
+      "path": "outputs/third_party/TWIST/assets/g1/meshes",
+      "kind": "dir",
+      "check_file": "pelvis.STL",
+      "sha256": "5ba6bbc888e630550140d3c26763f10206da8c8bd30ed886b8ede41c61f57a31",
+      "provenance": "YanjieZe/TWIST@42d8c134 assets/g1/meshes (64 STL files); tools/twist_sim_check.py copies the ones the MJCF references and records each copy's sha256 in its summary",
+      "license": "Unitree G1 description (see assets/unitree_g1/LICENSE in the clone)"
+    },
+    "twist_urdf_fixed_hand": {
+      "path": "outputs/third_party/TWIST/assets/g1/g1_custom_collision_with_fixed_hand.urdf",
+      "sha256": "0fc006642b6a2554cd140506e25c0fd32ddce38f07a2a31d76e0bf7d68f30894",
+      "kind": "file",
+      "provenance": "YanjieZe/TWIST@42d8c134 training URDF (g1_mimic_distill_config.py:132); defines the Isaac Gym DOF = policy joint order; wrists fixed",
+      "license": "MIT (TWIST repository); G1 description Unitree"
+    },
+    "twist_general_tracker_onnx": {
+      "path": "outputs/g1_teleop/twist/models/twist_general_motion_tracker.onnx",
+      "sha256": "ea5593367bb61380bc0cd88415682997ff9989f9f8c52227c78a601957a55466",
+      "kind": "file",
+      "provenance": "exported by g1_teleop/tools/twist_export_onnx.py from twist_general_tracker_pt with torch 2.5.1+cpu, onnx 1.23.2, opset 17; max |TorchScript - onnxruntime 1.22.0| = 4.77e-06 over 2623 batch-1 inputs",
+      "license": "MIT (TWIST repository LICENSE)"
+    },
+    "twist_onnx_golden_io": {
+      "path": "outputs/g1_teleop/twist/models/twist_onnx_golden_io.npz",
+      "sha256": "d1e2cc280ee6e2e2f30cb2c58aec7aca9fe3acbe9ecc95e836b2f54de5ff8593",
+      "kind": "file",
+      "provenance": "64 inputs with their TorchScript outputs (torch 2.5.1+cpu), written by twist_export_onnx.py together with twist_general_tracker_onnx",
+      "license": "MIT (derived from the TWIST checkpoint)"
+    }
+  }
+}

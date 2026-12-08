@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "g1_decoupled",
+  "status": "NEW 2026-12-04. Auxiliary upper/lower decoupled teleoperation mode for Unitree G1 EDU 29-DoF: lower body tracks scaled human body-frame velocity and IMU heading via Unitree built-in 'ai' LocoClient.SetVelocity(), upper body tracks human 14-DoF arms (plus optional waist_yaw) via rt/arm_sdk. Unit and CycloneDDS loopback tested; NOT yet exercised on physical G1 hardware. Note per AGENTS.md: whole-body markerless imitation (GMR/SMPL + SONIC) remains the primary project goal; this velocity-based decoupled mode is an auxiliary option.",
+  "robot_spec": "robot_g1_29dof",
+  "velocity": {
+    "heading_mode": "auto",
+    "linear_scale": 1.0,
+    "lateral_scale": 1.0,
+    "yaw_rate_scale": 1.0,
+    "yaw_kp": 1.4,
+    "yaw_ff_gain": 0.25,
+    "yaw_deadband_deg": 8.0,
+    "vel_ema_tau_s": 0.18,
+    "yaw_ema_tau_s": 0.12,
+    "deadband_vx_m_s": 0.08,
+    "deadband_vy_m_s": 0.12,
+    "deadband_wz_rad_s": 0.15,
+    "max_fwd_m_s": 0.6,
+    "max_bwd_m_s": 0.35,
+    "max_lat_m_s": 0.35,
+    "max_yaw_rad_s": 0.8,
+    "max_raw_lin_speed_m_s": 2.5,
+    "max_raw_yaw_rate_rad_s": 4.5,
+    "max_step_dt_s": 0.15,
+    "loco_cmd_hz": 10.0,
+    "loco_cmd_duration_s": 0.45,
+    "loco_rpc_timeout_s": 0.5,
+    "notes": "GMR RobotReference.root_pos_m is already leg-length scaled (s_leg ~ 0.77 for adult -> G1), so linear_scale = 1.0 applies natural proportional velocity; adjust linear_scale if slower/faster mapping is preferred. LocoClient.SetVelocity uses finite loco_cmd_duration_s = 0.45 s so G1 firmware automatically halts if the host stalls."
+  },
+  "arm_sdk": {
+    "topic": "rt/arm_sdk",
+    "rate_hz": 50.0,
+    "weight_joint_index": 29,
+    "track_waist_yaw": false,
+    "waist_yaw_max_rad": 0.45,
+    "arm_limit_margin_rad": 0.06,
+    "arm_ema_tau_s": 0.06,
+    "max_arm_speed_rad_s": 2.0,
+    "engage_blend_s": 1.5,
+    "weight_engage_s": 1.0,
+    "weight_release_s": 1.5,
+    "kp_by_group": {
+      "waist": 80.0,
+      "left_arm": 40.0,
+      "right_arm": 40.0,
+      "left_wrist": 18.0,
+      "right_wrist": 18.0
+    },
+    "kd_by_group": {
+      "waist": 4.0,
+      "left_arm": 1.5,
+      "right_arm": 1.5,
+      "left_wrist": 1.0,
+      "right_wrist": 1.0
+    },
+    "per_joint_kp": {
+      "left_wrist_pitch_joint": 12.0,
+      "left_wrist_yaw_joint": 12.0,
+      "right_wrist_pitch_joint": 12.0,
+      "right_wrist_yaw_joint": 12.0
+    },
+    "per_joint_kd": {
+      "left_wrist_pitch_joint": 0.8,
+      "left_wrist_yaw_joint": 0.8,
+      "right_wrist_pitch_joint": 0.8,
+      "right_wrist_yaw_joint": 0.8
+    },
+    "notes": "Follows unitree_sdk2py g1_arm7_sdk_dds_example.py: populates all 17 upper-body slots (waist 12..14 + left arm 15..21 + right arm 22..28) and uses motor_cmd[29].q as blend weight in [0, 1]. Waist roll/pitch are always held upright at 0.0 with kp=80/kd=4 so torso stability never fights 'ai' locomotion; waist_yaw defaults to upright 0.0 and can be enabled with --track-waist-yaw."
+  },
+  "safety": {
+    "require_ai_mode": true,
+    "high_level_mode_name": "ai",
+    "ready_fsm_ids": [
+      500,
+      200
+    ],
+    "lowstate_stale_ms": 150.0,
+    "lowstate_max_future_ms": 50.0,
+    "reference_stale_ms": 150.0,
+    "reference_max_future_ms": 10.0,
+    "max_tilt_deg": 35.0,
+    "max_motor_temp_c": 75.0,
+    "check_motor_error": true,
+    "damping_combo": [
+      "L2",
+      "B"
+    ],
+    "damp_on_hardware_fault": true,
+    "notes": "Requires Unitree high-level 'ai' mode ACTIVE (opposite of SONIC/TWIST2 low-level RL). Soft stop ('q') and pause ('x') stop velocity immediately and smoothly fade arm_sdk weight 1->0 so G1 stays standing safely under 'ai'. Emergency 'd' stops velocity and releases arm_sdk weight immediately; hardware faults (tilt, motor error, overtemp, L2+B) or explicit 'damp' also invoke LocoClient.Damp()."
+  }
+}

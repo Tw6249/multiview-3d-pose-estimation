@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "notes": "Work package 'roban' manifest fragment (merged by g1_teleop.assets). Retrieved 2026-11-23 from Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 (shallow-cloned into outputs/third_party/lejulab_platform, extracted into outputs/local_cpu/robot-assets/).",
+  "assets": {
+    "roban_s17_mjcf_scene_rl": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s17/xml/scene_rl.xml",
+      "sha256": "0f3ed3644368e2d93201c5cd2a96f1e0a32fce05b750438ba53efd32d27308c5",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s17/xml/scene_rl.xml (Roban 2.2 / biped_s17 RL MuJoCo scene; includes biped_s17.xml and ../meshes/)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s17_mjcf_body": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s17/xml/biped_s17.xml",
+      "sha256": "0d8dbffdbf75cf10f092d2729a93355c5ccc6000dbdf8393e04f1b52e6925e9b",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s17/xml/biped_s17.xml (Roban 2.2 body MJCF: 21 body DoF + 2 head DoF)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s17_urdf": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s17/urdf/biped_s17.urdf",
+      "sha256": "7cb1820cd6a8717b01a353e05501f22225d7ddc097fa9501116ad54ebad2d3a4",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s17/urdf/biped_s17.urdf (Roban 2.2 URDF; uses package://kuavo_assets/models/biped_s17/meshes/ URIs)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s17_meshes": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s17/meshes",
+      "kind": "dir",
+      "check_file": "torso.STL",
+      "sha256": "82e1b4458b054c806019f5a949947a3ad72b9f7e5fb0de7be61d43e1e397623d",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s17/meshes (40 mesh files)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s14_mjcf_scene_rl": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s14/xml/scene_rl.xml",
+      "sha256": "a145754911575098283361ba14086b885e0df5bdc183a6a416c9484daec4e11a",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s14/xml/scene_rl.xml (Roban 2.1 / biped_s14 RL MuJoCo scene)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s14_mjcf_body": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s14/xml/biped_s14.xml",
+      "sha256": "7a8efced076a376140d710a487696c75d2e3fa28cf93bb103c95758f36417693",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s14/xml/biped_s14.xml (Roban 2.1 body MJCF)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s14_urdf": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s14/urdf/biped_s14.urdf",
+      "sha256": "3d3bf6af61dca96e1066cf24aeed797c33e9f5ed761449c3828750cac8c87302",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s14/urdf/biped_s14.urdf (Roban 2.1 URDF)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "roban_s14_meshes": {
+      "path": "outputs/local_cpu/robot-assets/leju_roban_s14/meshes",
+      "kind": "dir",
+      "check_file": "torso.STL",
+      "sha256": "856a0f7e0db41584c34b4a5bf18d14577ac3a6c9fc05061cfbda36898e908816",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju_assets/models/biped_s14/meshes (34 mesh files)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "heft_roban_s17_10w_onnx": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/heft_roban_s17/heft_roban_10w.onnx",
+      "sha256": "cd866df13f9cf1e6d97e51c0bb8f429f5374f56ff05783c282a056916719441f",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/policy/heft/heft_roban_10w.onnx (default Roban S17 HEFT whole-body tracking student policy: input 'policy' [1, 1313], output 'action' [1, 21], 50 Hz)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "heft_roban_s17_policy0905_onnx": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/heft_roban_s17/policy0905.onnx",
+      "sha256": "b4de8ec26d56b38baa90710b371caebeb8f22ec81bd7683089110fafddb00cb4",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/policy/heft/policy0905.onnx (alternative Roban S17 HEFT policy)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "heft_roban_s17_leek_5w_onnx": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/heft_roban_s17/policy_heft_leek_5w.onnx",
+      "sha256": "809c987a3f21db4d50c8c38f1186845b2870a9d64ede85def5c916845dbf233e",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/policy/heft/policy_heft_leek_5w.onnx (Roban S17 HEFT 5w policy)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "heft_roban_s17_config_yaml": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/heft_roban_s17/config_heft.yaml",
+      "sha256": "aece8bbef06c4b4f84e330599c252359826d37ccb1613d68673c1b1dd583fb08",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/controllers/config_heft.yaml",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "heft_roban_s17_stand_csv": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/heft_roban_s17/motion_data/roban_default_stand_10s_deploy.csv",
+      "sha256": "a354815f1a3a207438616a4274350e26ec5286f0a68472cdc809eba76a4ae702",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/motion_data/roban_default_stand_10s_deploy.csv (50 Hz 49-col HEFT standing reference)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "heft_roban_s17_walk_csv": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/heft_roban_s17/motion_data/004_walking_forward_slowly_deploy.csv",
+      "sha256": "80d4dec7c10fd72378aebb519b7b2df99e1a2b6685b53dea554bdf804c373e00",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/motion_data/roban_key_out_HEFT/004_a person is walking forward slowly_deploy.csv (50 Hz 49-col HEFT forward walking reference)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "amp_roban_s17_72000_onnx": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/amp_roban_s17/06-09_15-39-29_amp_agent_72000.onnx",
+      "sha256": "f51c08b4381a9f92dad4b1be91bb32af114daef3d130ce3156e61d94afd07388",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/policy/amp/06-09_15-39-29_amp_agent_72000.onnx (default Roban S17 AMP locomotion policy)",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    },
+    "amp_roban_s17_config_yaml": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/amp_roban_s17/config_amp.yaml",
+      "sha256": "1b2fcc7adf230a2a56e8d670918e29c74e6a333436ea3d8da5ac8994c1798119",
+      "kind": "file",
+      "provenance": "Leek-LYK/lejulab_platform@3d904079c17c1406ba997b1a829a3f3f83ac8189 src/leju-controllers/leju-rl-controller/config/17/controllers/config_amp.yaml",
+      "license": "MIT (see Leek-LYK/lejulab_platform lejulab_README.md)"
+    }
+  }
+}

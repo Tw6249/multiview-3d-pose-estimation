@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "notes": "Assets of work package gmr (g1_teleop/retargeting/gmr_backend.py). Files of the YanjieZe/GMR clone (git clone --depth 1, commit 25f56db79ac411258b377b6d4ccba0c8ff3372ac, 2026-11-11, MIT License; G1 model files BSD-3-Clause Unitree) used as reference data by g1_teleop/tests/test_gmr_*.py. g1_teleop never imports GMR; the clone is only read.",
+  "assets": {
+    "gmr_repo": {
+      "path": "outputs/third_party/GMR",
+      "kind": "dir",
+      "check_file": "general_motion_retargeting/motion_retarget.py",
+      "sha256": "5ec97cd4ebb6e3ce4fb525731ead381ccc3567eeb425a88a842688bed2f49718",
+      "provenance": "YanjieZe/GMR @ 25f56db79ac411258b377b6d4ccba0c8ff3372ac; check file = the retargeting core ported into gmr_backend.py",
+      "license": "MIT (GMR); assets/unitree_g1 BSD-3-Clause (Unitree)"
+    },
+    "gmr_smplx_to_g1_config": {
+      "path": "outputs/third_party/GMR/general_motion_retargeting/ik_configs/smplx_to_g1.json",
+      "sha256": "db35f79822fb3bc712cd473d672e60bb91214528524d363e44d7c9da0c5cfc9b",
+      "kind": "file",
+      "provenance": "GMR's SMPL-X -> G1 IK config (weights source of configs/gmr_ik/g1_from_body_frames.json; input of the golden regression)",
+      "license": "MIT"
+    },
+    "gmr_g1_mocap_xml": {
+      "path": "outputs/third_party/GMR/assets/unitree_g1/g1_mocap_29dof.xml",
+      "sha256": "85a25128d42ad3cc8dd071c089806a2773a59ee0689edcc646aeb0201ae8f4c8",
+      "kind": "file",
+      "provenance": "GMR's G1 model (loads meshes/ next to it; meshes not hashed). Used only to reproduce GMR's golden regression, never for g1_teleop references",
+      "license": "BSD-3-Clause (Unitree)"
+    },
+    "gmr_golden_qpos_g1": {
+      "path": "outputs/third_party/GMR/tests/data/golden_qpos_unitree_g1.npy",
+      "sha256": "5a98245e6877569c23709e8b733678abe85d08931f883aef158702a0441cd1b6",
+      "kind": "file",
+      "provenance": "GMR tests/test_retarget_regression.py golden trajectory (90 frames x 36 qpos, smplx -> unitree_g1, synthetic marching motion of tests/synthetic_motion.py)",
+      "license": "MIT"
+    },
+    "gmr_g1_urdf": {
+      "path": "outputs/third_party/GMR/assets/unitree_g1/g1_custom_collision_29dof.urdf",
+      "sha256": "e2be8e6323c9af9b1e139f1ba6cfd405b0fa1f144e4fd137ef6c24680c114b2e",
+      "kind": "file",
+      "provenance": "Unitree G1 URDF shipped with GMR; source of the per-joint velocity limits in configs/retarget_gmr.json",
+      "license": "BSD-3-Clause (Unitree)"
+    }
+  }
+}

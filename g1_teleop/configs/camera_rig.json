@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "source": "g1_teleop camera package (重构方案 §2). Values from g1_teleop/reports/2026-11-09-hik-poe-sync.md, outputs/hik_check/report.json (scripts/hik_camera_check.py run 2026-11-10 20:36), 实时运行.md and G1真机运行命令.md (live system 2026-11-11) and the hardware-tested old code scripts/hik_sync_capture_test.py / scripts/hik_realtime_stream.py.",
+  "notes": "Camera settings are volatile (not saved to a UserSet) and are re-applied at every capture start. 50 Hz with 2x2 binning is the default capture rate (raised from the live rig's 30 Hz, 2026-11-17; 6 ms exposure; hardware also supports up to 60 Hz with 2x2 binning via --fps 60; --fps 30 is the previous mainline). Acceptance: python -m g1_teleop.tools.camera_sync_check --duration-s 1800 (hardware).",
+  "camera_model": "MV-CS020-10GC",
+  "sensor_wh": [1624, 1240],
+  "cameras": [
+    {"serial": "DB3104127", "ip": "192.168.100.2", "gain_db": 4.5},
+    {"serial": "DB3104131", "ip": "192.168.100.3", "gain_db": 7.0},
+    {"serial": "DB3104143", "ip": "192.168.100.4", "gain_db": 8.0},
+    {"serial": "DB3104150", "ip": "192.168.100.5", "gain_db": 11.5}
+  ],
+  "cameras_source": "serial order = sorted serials = the order of calib_rig_bin2 / calib_rig_full and of every FrameBundle; IPs from outputs/hik_check/report.json; gains = the live --gain-db 4.5 7 8 11.5 in serial order (实时运行.md), chosen by eye for even brightness under the room lighting of 2026-11-11 (gain resets to 0 dB at power-off).",
+  "host_nic": {
+    "name": "enp130s0f1", "ip": "192.168.100.1", "prefix": 24, "mtu": 9000, "link_mbps": 10000,
+    "source": "G1真机运行命令.md / g1_teleop/reports/2026-11-11-g1-realtime-bringup-acceptance.md (10 GbE camera NIC); scripts/setup_g1_robot_network.sh (MTU 9000). Read-only here: nothing in g1_teleop changes network settings."
+  },
+  "capture": {
+    "trigger_mode": "ptp_action",
+    "fps": 50.0,
+    "binning": 2,
+    "pixel_format": "BayerRG8",
+    "exposure_us": 6000.0,
+    "source": "trigger mode: g1_teleop/reports/2026-11-09-hik-poe-sync.md (PTP + scheduled Action1). fps 50: raised from 30 Hz on feat/vision-50hz after 50 Hz hardware sync + 3B/GMR/SONIC coexistence checks (2026-11-16; camera ResultingFrameRate 59.95 Hz at 2x2 binning, 6 ms exposure < 20 ms period; 203.5 Mb/s per camera).",
+    "notes": "trigger_mode ptp_freerun = PTP-locked clocks with free-running exposure: clocks agree but exposure phases do not (measured offset about 3.25 ms on 2026-11-09, different at every start); it is a degraded fallback, never the default."
+  },
+  "sync": {
+    "max_skew_s": {"ptp_action": 1.0e-4, "ptp_freerun": 8.0e-3},
+    "min_valid_cams": 4,
+    "max_pending_slots": 5,
+    "max_future_slots": 50,
+    "max_rx_spread_s": 0.05,
+    "max_wait_s": null,
+    "max_origin_spread_s": 1.0,
+    "source": "max_skew_s ptp_action = 重构方案 §2.1 requirement (exposure windows differ by < 100 us); the old live gate was max - min <= 1 ms (scripts/hik_realtime_stream.py MAX_BUNDLE_SPREAD_S). ptp_freerun: 8 ms (< quarter of a 30 Hz period, < half of a 60 Hz period). min_valid_cams 4 = complete bundles only (重构方案 §2.1; the old live system). max_pending_slots: slots older than the newest by more than N are dropped; 5 at 50 Hz keeps the old code's 100 ms (3 slots at 30 Hz).",
+    "notes": "max_future_slots (1 s at 50 Hz) and max_rx_spread_s (2.5 periods at 50 Hz, 1.5 at 30 Hz) are gross-error guards (a camera on a wrong clock), engineering choices not tuned on data. max_wait_s null: complete-only assembly never needs a host deadline; set it (e.g. 0.022 at 50 Hz) with min_valid_cams < 4 for lower-latency degraded bundles. max_origin_spread_s: free-run origin check (first frames of all cameras must agree within 1 s, i.e. share a clock)."
+  },
+  "ptp": {
+    "lock_timeout_s": 60.0,
+    "poll_s": 0.5,
+    "allow_external_master": false,
+    "agreement_latches": 20,
+    "source": "g1_teleop/reports/2026-11-09-hik-poe-sync.md: one camera (DB3104127) became Master, the others Slave, 27 s after GevIEEE1588 was enabled; the old tools waited up to 60 s (--ptp-timeout-s 60).",
+    "notes": "allow_external_master true accepts all cameras Slave (a host or switch grandmaster); untested here. agreement_latches: back-to-back latches per camera after lock (old clock_agreement), reported only."
+  },
+  "action": {
+    "device_key": 4660,
+    "group_key": 1,
+    "group_mask": 1,
+    "lead_fraction_of_period": 0.75,
+    "min_lead_s": 0.001,
+    "start_delay_s": 0.3,
+    "ack_first_n": 3,
+    "ack_every_n": 600,
+    "ack_timeout_ms": 4,
+    "relatch_period_s": 1.0,
+    "source": "keys 0x1234 / 1 / 1, 0.3 s start delay and ACKs for the first 3 commands: scripts/hik_sync_capture_test.py. lead_fraction_of_period raised 0.5 -> 0.75 (15.0 ms at 50 Hz, < 20.0 ms 1-command queue limit): at 50 Hz 0.5 (10 ms) left only 1.55 ms min margin and 1 skipped_late under E-core scheduling + 2 ms relatch.",
+    "notes": "commands are scheduled on the device-time grid start + k / fps and issued at the host time given by a latch clock that is re-latched every relatch_period_s; a command whose remaining lead is below min_lead_s is skipped and counted (never issued for a time already past); one ACK check every ack_every_n commands with a 4 ms timeout (< half the 60 Hz lead)."
+  },
+  "stream": {
+    "packet_size": "optimal",
+    "scpd_step_ticks_by_binning": {"1": 800, "2": 1500},
+    "grab_timeout_ms": 200,
+    "sdk_image_node_num": null,
+    "record_queue_len": 64,
+    "consumer_queue_len": 2,
+    "source": "packet size = MV_CC_GetOptimalPacketSize (8164 B on this rig, outputs/hik_check/report.json); GevSCPD = camera index x step with the steps of the live system (scripts/hik_realtime_stream.py: 800 for binning 1, 1500 for binning 2); grab timeout 200 ms as the old grab loops.",
+    "notes": "With one 1 Gb/s link per camera and a 10 GbE uplink the packet stagger is not needed for bandwidth (camera_rig/bandwidth.py); it is kept because it is the tested configuration. sdk_image_node_num null = SDK default buffer count (not changed). consumer_queue_len: a live consumer keeps only the newest bundles (oldest dropped and counted); the recorder has its own queue."
+  },
+  "clock_mapper": {
+    "window_s": 30.0, "block_s": 0.5, "min_span_s": 2.0, "max_negative_residual_s": 0.001,
+    "max_positive_residual_s": 0.25, "step_persist_s": 1.0, "max_drift_ppm": 2500.0, "residual_history": 2048,
+    "source": "g1_teleop/camera_rig/clock.py defaults except max_drift_ppm raised 500 -> 2500 (measured -1264..-1922 ppm transient during PTP servo settling after cold lock on 2026-11-16).",
+    "notes": "Covers both steady-state crystal drift (<100 ppm) and initial PTP servo slew."
+  },
+  "latch_clock": {
+    "window": 16, "min_span_s": 1.0, "rtt_keep_factor": 2.0, "max_drift_ppm": 2500.0,
+    "source": "window 64 -> 16 (~15 s at 1 s relatch) and max_drift_ppm 500 -> 2500 so ActionTrigger tracks initial PTP servo slew without clamping to +-500 ppm."
+  },
+  "recorder": {
+    "queue_len": 50,
+    "flush_every_n": 50,
+    "source": "50 bundles = 1 s at 50 Hz = 100.7 MB of BayerRG8 812x620 x 4 in memory before drops start (was 30 = 1 s at 30 Hz).",
+    "notes": "Expected write rate 4 x 812 x 620 x 50 = 100.7 MB/s (60.4 MB/s at 30 Hz)."
+  },
+  "calibration_assets_by_binning": {"1": "calib_rig_full", "2": "calib_rig_bin2"},
+  "sdk": {
+    "override_env_var": "G1T_MVS_SDK_ROOT",
+    "root_env_vars": ["MVCAM_SDK_PATH"],
+    "runenv_env_var": "MVCAM_COMMON_RUNENV",
+    "default_root": "/opt/MVS",
+    "source": "Hikrobot MVS Linux installer: default prefix /opt/MVS; it exports MVCAM_SDK_PATH=<root> and MVCAM_COMMON_RUNENV=<root>/lib and prepends <root>/lib/64 to LD_LIBRARY_PATH in the login shell profile (SDK 4.9.0, MvImport __version__ 4.9.0.2 on this host).",
+    "notes": "Run the hardware tools from a shell that has the MVS environment (LD_LIBRARY_PATH is read at process start and cannot be fixed from Python)."
+  },
+  "bandwidth": {
+    "camera_link_mbps": 1000.0,
+    "uplink_mbps": 10000.0,
+    "packet_size_bytes": 8164,
+    "max_link_utilisation": 0.9,
+    "source": "topology: 4 PoE cameras on 1 GbE switch ports, 10 GbE uplink to enp130s0f1 (重构方案 §1.2, G1真机运行命令.md); packet size from outputs/hik_check/report.json.",
+    "notes": "0.9 is an engineering headroom (GVCP, PTP, action commands, resends), not a measurement."
+  },
+  "acceptance": {
+    "duration_s": 1800.0,
+    "min_complete_fraction": 0.999,
+    "max_spread_p99_s": 1.0e-4,
+    "max_spread_max_s": 1.0e-3,
+    "fps_tolerance_hz": 0.1,
+    "max_frames_lost_fraction": 0.001,
+    "require_stable_ptp": true,
+    "source": "PROPOSED acceptance for '50 Hz synchronised for 30 min' (not yet agreed or run at 50 Hz; same criteria apply at any --fps): 重构方案 §2.1 (< 100 us exposure difference, drop incomplete bundles); completeness and gate pass >= 99.9 % of issued triggers; frames lost in transit <= 0.1 % per camera; slot rate fps +- 0.1 Hz; spread max <= 1 ms (the old live gate); PTP roles unchanged during the run.",
+    "notes": "Spread = max - min of the device timestamps of one bundle, measured on complete bundles; camera timestamps only (no optical verification)."
+  }
+}

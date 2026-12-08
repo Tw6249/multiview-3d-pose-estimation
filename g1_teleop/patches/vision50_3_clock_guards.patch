@@ -1,0 +1,43 @@
+--- a/g1_teleop/configs/camera_rig.json
++++ b/g1_teleop/configs/camera_rig.json
+@@ -69,13 +69,13 @@
+   },
+   "clock_mapper": {
+     "window_s": 30.0, "block_s": 0.5, "min_span_s": 2.0, "max_negative_residual_s": 0.001,
+-    "max_positive_residual_s": 0.25, "step_persist_s": 1.0, "max_drift_ppm": 2500.0, "residual_history": 2048,
+-    "source": "g1_teleop/camera_rig/clock.py defaults except max_drift_ppm raised 500 -> 2500 (measured -1264..-1922 ppm transient during PTP servo settling after cold lock on 2026-11-16).",
+-    "notes": "Covers both steady-state crystal drift (<100 ppm) and initial PTP servo slew."
++    "max_positive_residual_s": 0.25, "step_persist_s": 1.0, "max_drift_ppm": 500.0, "residual_history": 2048,
++    "source": "g1_teleop/camera_rig/clock.py defaults. Restored 2026-11-17 from 2500 ppm (raised on 2026-11-16 for a reported -1264..-1922 ppm cold-lock transient of which no record was kept); all 48 saved drift estimates in outputs/ are within +-145 ppm.",
++    "notes": "Steady-state crystal drift is < 150 ppm (saved runs). If a cold-lock PTP slew beyond 500 ppm is measured and recorded, raise it again with that record."
+   },
+   "latch_clock": {
+-    "window": 16, "min_span_s": 1.0, "rtt_keep_factor": 2.0, "max_drift_ppm": 2500.0,
+-    "source": "window 64 -> 16 (~15 s at 1 s relatch) and max_drift_ppm 500 -> 2500 so ActionTrigger tracks initial PTP servo slew without clamping to +-500 ppm."
++    "window": 64, "min_span_s": 1.0, "rtt_keep_factor": 2.0, "max_drift_ppm": 500.0,
++    "source": "g1_teleop/camera_rig/clock.py defaults (window 64 = ~64 s at 1 s relatch). Restored 2026-11-17 from window 16 / 2500 ppm, see clock_mapper.source."
+   },
+   "recorder": {
+     "queue_len": 50,
+--- a/g1_teleop/tests/test_camera_clock.py
++++ b/g1_teleop/tests/test_camera_clock.py
+@@ -131,15 +131,15 @@
+     assert math.isnan(LatchClock().to_host(1.0))
+ 
+ 
+-def test_configured_drift_limit_tracks_ptp_slew_above_500_ppm():
++def test_configured_drift_limit_covers_recorded_drift():
+     from g1_teleop.camera_rig.capture import load_capture_config
+     cfg = load_capture_config()
+-    assert cfg.latch.max_drift_ppm >= 2000.0 and cfg.clock.max_drift_ppm >= 2000.0
++    assert cfg.latch.max_drift_ppm == 500.0 and cfg.clock.max_drift_ppm == 500.0
+     lc = LatchClock(cfg.latch)
+-    drift = -1500e-6
++    drift = -145e-6                                         # largest |drift| among the saved runs (2026-11-17)
+     t_dev = 100.0 + np.arange(20) * 1.0
+     host_true = 500.0 + (t_dev - t_dev[0]) * (1.0 + drift)
+     for k in range(t_dev.size):
+         assert lc.add(t_dev[k], host_true[k] - 5e-4, host_true[k] + 5e-4)
+     assert abs(lc.to_host(t_dev[-1]) - host_true[-1]) < 2e-4
+-    assert abs(lc.stats()["drift_ppm"] - (-1500.0)) < 50.0
++    assert abs(lc.stats()["drift_ppm"] - (-145.0)) < 20.0

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "notes": "Work package 'sonic_lowlat' manifest fragment (merged by g1_teleop.assets). Downloaded 2026-11-16 from nvidia/GEAR-SONIC (low_latency/ variant).",
+  "assets": {
+    "sonic_lowlat_encoder": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/sonic_low_latency/model_encoder.onnx",
+      "sha256": "60be43157f57d812f38bdbb740a5de5d5d070e8840d9edc16f02a91a6d06255b",
+      "kind": "file",
+      "provenance": "nvidia/GEAR-SONIC low_latency/model_encoder.onnx (1247-d encoder input, 64-d token output; 10-frame step1 G1/teleop, 4-frame step1 SMPL, body-frame orientation)",
+      "license": "NVIDIA Open Model License (see nvidia/GEAR-SONIC)"
+    },
+    "sonic_lowlat_decoder": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/sonic_low_latency/model_decoder.onnx",
+      "sha256": "c4ac2e74045e7cbfb568f15e6bf47ea7ce023df7a94322af50be223e0a628bab",
+      "kind": "file",
+      "provenance": "nvidia/GEAR-SONIC low_latency/model_decoder.onnx (994-d decoder input, 29-d action output)",
+      "license": "NVIDIA Open Model License (see nvidia/GEAR-SONIC)"
+    }
+  }
+}

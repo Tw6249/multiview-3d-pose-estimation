@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "notes": "Repo-relative paths. Assets live in ignored directories (outputs/, data/) and are never committed. sha256 pins the exact bytes; a mismatch is an error, a missing file makes dependent tests skip.",
+  "assets": {
+    "sonic_v11_encoder": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/sonic_v11/model_encoder.onnx",
+      "sha256": "fb97de22819b2057b41459802128d91723d91a25f0ad73e7bfc41a9cf8365bae",
+      "kind": "file",
+      "provenance": "NVlabs/GR00T-WholeBodyControl SONIC v1.1 G1 encoder (ONNX), as pinned by g1_imitation pipeline_config",
+      "license": "see NVlabs/GR00T-WholeBodyControl model card"
+    },
+    "sonic_v11_decoder": {
+      "path": "outputs/local_cpu/robot-assets/controller-comparison/sonic_v11/model_decoder.onnx",
+      "sha256": "34bae8570d4a4421a5391a5c2befd745d4a02d182ec539e5f9da44c091c67509",
+      "kind": "file",
+      "provenance": "NVlabs/GR00T-WholeBodyControl SONIC v1.1 G1 decoder (ONNX)",
+      "license": "see NVlabs/GR00T-WholeBodyControl model card"
+    },
+    "g1_mjcf_sonic_scene43": {
+      "path": "outputs/local_cpu/robot-assets/sonic_official_g1/scene_43dof.xml",
+      "sha256": "274e7b3755dc1eedcf210af54d1c97749f31457d77ae2c499ec234e804065b21",
+      "kind": "file",
+      "provenance": "NVlabs/GR00T-WholeBodyControl@45c03fac official SONIC sim2sim G1 scene (200 Hz, actuator-range torque limits); includes g1_29dof_with_hand.xml and meshes/",
+      "license": "see upstream"
+    },
+    "g1_mjcf_sonic_body": {
+      "path": "outputs/local_cpu/robot-assets/sonic_official_g1/g1_29dof_with_hand.xml",
+      "sha256": "58c82f77753db54f8a6ca0a8e020e142b015d8587db6cfc442f9a75f2bc444c6",
+      "kind": "file",
+      "provenance": "body model included by g1_mjcf_sonic_scene43",
+      "license": "see upstream"
+    },
+    "g1_mjcf_unitree_29dof": {
+      "path": "outputs/g1_robot/src/unitree_mujoco/unitree_robots/g1/g1_29dof.xml",
+      "sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+      "kind": "file",
+      "provenance": "unitreerobotics/unitree_mujoco G1 29-DoF model (local checkout used by the DDS simulator)",
+      "license": "BSD-3-Clause (unitree_mujoco)"
+    },
+    "g1_mjcf_unitree_scene29": {
+      "path": "outputs/g1_robot/src/unitree_mujoco/unitree_robots/g1/scene_29dof.xml",
+      "sha256": "e254f11acce2ec6f6efa5bf9b15e288bbd0ca29aeeabb1e1d0fea92f65436bbf",
+      "kind": "file",
+      "provenance": "unitree_mujoco scene wrapping g1_29dof.xml",
+      "license": "BSD-3-Clause (unitree_mujoco)"
+    },
+    "rtmw_m_fp16_onnx": {
+      "path": "outputs/local_cpu/vision-models/rtmw-dw-l-m_256x192_fp16.onnx",
+      "sha256": "e2e449fe0e471a8c48b6284d9fe9bbe5ccb22a527693615290db31f15b16e31a",
+      "kind": "file",
+      "provenance": "RTMW-m (distilled l->m) 256x192 whole-body 133-point SimCC model, fp16 conversion used by g1_imitation S1",
+      "license": "Apache-2.0 (OpenMMLab RTMPose / rtmlib)"
+    },
+    "rtmw_m_fp32_onnx": {
+      "path": "outputs/local_cpu/vision-models/rtmw-dw-l-m_simcc-cocktail14_270e-256x192_20231122.onnx",
+      "sha256": "68db326c5c6f3273456f803eae0faf5440478369f2c3ee67258d2f36512e8d76",
+      "kind": "file",
+      "provenance": "RTMW-m 256x192 cocktail14 fp32 ONNX (rtmlib release)",
+      "license": "Apache-2.0 (OpenMMLab RTMPose / rtmlib)"
+    },
+    "yolox_tiny_onnx": {
+      "path": "outputs/local_cpu/vision-models/yolox_tiny_8xb8-300e_humanart-6f3252f9.onnx",
+      "sha256": "ceb11c07298f95c50d7c5abeb906d03340c85f23aa79e3e66966e7fb6c307250",
+      "kind": "file",
+      "provenance": "YOLOX-tiny HumanArt person detector (rtmlib release)",
+      "license": "Apache-2.0"
+    },
+    "calib_rig_bin2": {
+      "path": "outputs/g1_teleop/calibration/calib_20261207/physical_cameras_bin2_812x620.json",
+      "sha256": "3105a7f7d5e06b8059d22808e3b03d97e624659b4f5154763a591c3ec6939981",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620 (principal point convention 'scale', verified false), data/calib_capture/calib_20261207 (8 ms exposure; 16 adjacent-ring extrinsics + 2 floor bundles + 135 reused intrinsics from calib_20261116b; tools/calibrate_rig.py 2026-12-07 with --detector classic --no-fast-check so all 4 adjacent ring pairs have >=5 shared bundles [6/5/9/6] and floor/0001 sees all 4 cameras; BA 200 evaluations = not converged, agrees with default robust detector to 1.5-3.0 mm / 0.019-0.037 deg). Gates: bundle RMSE 0.086-0.138 px (127: 0.086, 131: 0.138, 143: 0.089, 150: 0.125), mean view RMSE 0.090 px (0 views > 1.0 px), floor |z - thickness| max 0.755 mm / median 0.16 mm (floor/0000 seen by 131+143+150, floor/0001 seen by all 4), square length error median 0.20 mm; pairwise baselines agree with calib_20261204b within 3.1-9.0 mm while pairwise relative rotations changed 4.6-14.8 deg; at origin trunk/head (0.90/1.85 m) seen by 4/4 cameras, feet (0.02 m) seen by 3/4 (150 clips feet at origin), at rig centroid [0.526, -0.186] 4/4 cameras see whole body (4-cam area 1.89 m^2). NOT yet checked against a live human run; replaces calib_20261204b (now calib_rig_bin2_20261204b); active rig calibration",
+      "license": "project data"
+    },
+    "calib_rig_full": {
+      "path": "outputs/g1_teleop/calibration/calib_20261207/physical_cameras.json",
+      "sha256": "e139a8d1a88fa30c3bfdd1d2855779be8f962aab3f0ea9f8e03883319c24ec7f",
+      "kind": "file",
+      "provenance": "same 2026-12-07 calibration (calib_20261207) at full resolution 1624x1240; previous rig = calib_rig_full_20261204b",
+      "license": "project data"
+    },
+    "live_frames_dqzero": {
+      "path": "outputs/g1_robot/logs/stream_frames.jsonl",
+      "sha256": "537cbbd07e7ddf6e13b806344f07723ead8fb84003c1ca22bffc87fb4d36518c",
+      "kind": "file",
+      "provenance": "2026-11-11 live 4-camera stream frame log (g1_imitation scripts/hik_realtime_stream.py --frame-log, --dq-filter zero), 22342 vision passes at ~30 Hz. pts = S3 kalman_3x3 output (m, W); raw_valid / inliers / reproj_px = S2; kp2d_conf per camera; q_ref = published reference after gate/fallback. One operator, single session.",
+      "license": "project data (operator consent assumed by the project; do not publish)"
+    },
+    "live_frames_passthrough": {
+      "path": "outputs/g1_robot/logs/stream_frames_passthrough.jsonl",
+      "sha256": "8a4896febb813fcdcc260e860f7f5aecb236cc889ae8c6041778c64f9a131913",
+      "kind": "file",
+      "provenance": "2026-11-11 live frame log, same format, --dq-filter passthrough session",
+      "license": "project data (do not publish)"
+    },
+    "live_frames_walk_20261113": {
+      "path": "outputs/recordings/live_stream_frames_20261113_030912.jsonl",
+      "sha256": "f76046b52091e57cc337c27f2dd071f40f2429576a056892b9fc880ce925da9c",
+      "kind": "file",
+      "provenance": "2026-11-13 live 4-camera indoor walking & turning session on the 2026-11-12 rig (27967 vision passes at ~30 Hz); used by tools/walking_benchmark.py",
+      "license": "project data (do not publish)"
+    },
+    "replay_refs_raw": {
+      "path": "outputs/g1_robot/reference_smoothing/replay_refs_raw.npz",
+      "sha256": "d6743133882a86bee98ae9eb7a78f95a51ac2aa0dffc2a371b06b8303958bf86",
+      "kind": "file",
+      "provenance": "g1_imitation scripts/_gen_replay_refs.py raw: references rebuilt from the two live frame logs (gate -> gated S45c IK, no keypoint smoothing); segments pt3299, pt18265, dz8011; arrays <seg>_t (s, vision time) and <seg>_q (N, 36)",
+      "license": "project data"
+    },
+    "replay_refs_kp010": {
+      "path": "outputs/g1_robot/reference_smoothing/replay_refs_kp010.npz",
+      "sha256": "e748454af2739a38bf1524b1edcd7df599c01d445d400722f12ac6f8d30cf9da",
+      "kind": "file",
+      "provenance": "as replay_refs_raw with the 0.10 s fixed-lag keypoint smoothing before IK",
+      "license": "project data"
+    },
+    "mamma_raw": {
+      "path": "data/mamma_cpu_raw",
+      "kind": "dir",
+      "check_file": "calibration.yaml",
+      "sha256": "6a8043eb8b6a521f7faba8c889e3626ae1161cde0fd4c2d958ffea3622ec514a",
+      "provenance": "MAMMA public example: 4 synchronised outdoor 4K views (A001..D001.mp4) of two people pushing each other, with calibration.yaml; no 3D ground truth",
+      "license": "non-commercial local research only, NOT redistributable (no frames or videos of it may be published)"
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "name": "real_robot_roban",
+  "status": "Deployment configuration for Leju Roban 2.2 (biped_s17 / roban_s17, 21 body DoF) over workstation Wi-Fi UDP -> onboard roban_wifi_relay.py -> local SHM CycloneDDS (/etc/cyclonedds/cyclonedds_shm.xml). Strictly isolated from Unitree G1 real_robot.json.",
+  "robot_binding": {
+    "robot_model": "Leju Roban 2.2 (biped_s17 / roban_s17, 21 body DoF)",
+    "robot_version": "roban_s17",
+    "spec_config": "robot_roban_s17_21dof",
+    "retarget_config": "retarget_keypoint_ik_roban_s17",
+    "bus_name": "g1_teleop_reference_roban_s17",
+    "independent_stop": "手柄 X 键切回 amp / LB+B 冻结双臂 / 机身急停开关 + 龙门架吊绳保护（独立于工作站与 Wi-Fi）",
+    "notes": "Onboard controller runs Lejulab_ARM (leju-hardware + run_rl_controller) on /etc/cyclonedds/cyclonedds_shm.xml. Workstation never modifies onboard CycloneDDS XML; only 552-byte CRC-32 UDP frames cross Wi-Fi."
+  },
+  "default_target": "roban2",
+  "targets": {
+    "roban2": {
+      "label": "Roban2 (192.168.50.27)",
+      "ssh_host": "lab@192.168.50.27",
+      "onboard_ip": "192.168.50.27",
+      "udp_port": 28766,
+      "remote_relay_path": "~/roban_wifi_relay.py",
+      "remote_python": "python3",
+      "ssh_alive_interval_s": 2,
+      "ssh_alive_count": 5,
+      "notes": "Primary gantry commissioning robot (host Roban2)."
+    },
+    "roban": {
+      "label": "Roban (192.168.50.211)",
+      "ssh_host": "lab@192.168.50.211",
+      "onboard_ip": "192.168.50.211",
+      "udp_port": 28766,
+      "remote_relay_path": "~/roban_wifi_relay.py",
+      "remote_python": "python3",
+      "ssh_alive_interval_s": 2,
+      "ssh_alive_count": 5,
+      "notes": "Secondary Roban on subnet (host Roban). Must be selected explicitly; verify no other operator is connected before activating."
+    }
+  },
+  "relay": {
+    "local_script": "scripts/roban_wifi_relay.py",
+    "rate_hz": 50.0,
+    "max_age_ms": 100.0,
+    "time_mode": "clock_mapper",
+    "arm_limit_margin_rad": 0.05,
+    "print_hz": 1.0,
+    "notes": "Interactive mode stays in safe STANDBY (amp / arm auto) until operator types 'e'; 'x' pauses back to amp / arm auto; 'd' or 'q' or Ctrl-C or SSH SIGHUP restores amp / arm auto and exits."
+  },
+  "decoupled": {
+    "heading_mode": "auto",
+    "vel_topic": "/rt/cmd_vel",
+    "imu_topic": "/rt/imu_state",
+    "linear_scale": 1.0,
+    "lateral_scale": 1.0,
+    "yaw_rate_scale": 1.0,
+    "yaw_kp": 1.4,
+    "yaw_ff_gain": 0.25,
+    "yaw_deadband_deg": 8.0,
+    "vel_ema_tau_s": 0.18,
+    "yaw_ema_tau_s": 0.12,
+    "deadband_vx_m_s": 0.08,
+    "deadband_vy_m_s": 0.14,
+    "deadband_wz_rad_s": 0.18,
+    "max_fwd_m_s": 0.55,
+    "max_bwd_m_s": 0.35,
+    "max_lat_m_s": 0.30,
+    "max_yaw_rad_s": 0.80,
+    "max_raw_lin_speed_m_s": 2.0,
+    "max_raw_yaw_rate_rad_s": 4.0,
+    "max_step_dt_s": 0.15,
+    "imu_stale_s": 0.5,
+    "lateral_suppress_vx_m_s": 0.15,
+    "lateral_suppress_wz_rad_s": 0.25,
+    "amp_linear_x_direct": true,
+    "amp_linear_x_scale": 0.75,
+    "amp_linear_y_scale": 0.4,
+    "amp_angular_z_scale": 1.2,
+    "notes": "Upper/lower body decoupled mode on AMP: lower body tracks leg-length-scaled human body-frame velocity & heading via /rt/cmd_vel (closed-loop against /rt/imu_state when available, fallback to filtered yaw rate), upper body tracks 8-DoF arm joints via /rt/arm_trajectory (empty v/acc). Verified against Lejulab_ARM config_amp.yaml: velocity_scale_forward_direct=true (linear_x passed directly in m/s plus +0.10 m/s external_arm_linear_x_boost when arm=External), linear_y scaled by 0.4 m/s, angular_z scaled by 1.2 rad/s, ExternalInterface kVelocityCmdTimeoutSec=0.5 s, InputPriority kJoy(0) > kExternal(3). Not yet verified on physical Roban hardware."
+  },
+  "onboard_runtime": {
+    "lejulab_root": "~/Lejulab_ARM",
+    "robot_version_num": 17,
+    "tmux_session": "lejulab_runtime",
+    "launch_script": "src/leju_launch/scripts/launch_real.sh",
+    "controller_manager_config": "/root/.config/lejulab/auto_start_config/current/controller_manager.yaml",
+    "fallback_controller_manager_config": "~/Lejulab_ARM/src/leju-controllers/leju-rl-controller/config/17/controller_manager.yaml",
+    "stand_controller": "amp",
+    "ready_timeout_s": 45.0,
+    "stand_timeout_s": 25.0,
+    "poll_interval_s": 1.0,
+    "rpc_timeout_s": 2.0,
+    "rpc_settle_s": 0.4,
+    "notes": "Matches leju_joy_autostart_manager tmux session ('lejulab_runtime') and '--auto-start' flag so the onboard joystick service remains compatible (X -> amp, BACK+START -> graceful QuitSquat)."
+  },
+  "modes": {
+    "stand_test": {
+      "label": "安全站立演练 (stand-test)",
+      "relay_mode": "heft",
+      "stand_test": true,
+      "needs_vision": false,
+      "activate_cmd": "switch heft_pico",
+      "restore_cmd": "switch amp",
+      "summary": "向 /rt/pico/heft_reference 发送固定站立参考（不动四肢），用于验证 heft_pico 切换与回退"
+    },
+    "arm": {
+      "label": "仅上肢 8-DoF 跟随 (AMP arm)",
+      "relay_mode": "arm",
+      "stand_test": false,
+      "needs_vision": true,
+      "activate_cmd": "mode arm external",
+      "restore_cmd": "mode arm auto",
+      "summary": "保持 AMP 站立平衡，仅跟踪双臂 8-DoF（空 v/acc 保留 5 Hz LPF 与 2.0 rad/s 限速）"
+    },
+    "heft": {
+      "label": "全身 21-DoF 跟随 (heft_pico)",
+      "relay_mode": "heft",
+      "stand_test": false,
+      "needs_vision": true,
+      "activate_cmd": "switch heft_pico",
+      "restore_cmd": "switch amp",
+      "summary": "实时全身 21-DoF 姿态跟踪（heft_pico，超时 0.5 s 自动回退 amp；须吊架保护）"
+    },
+    "decoupled": {
+      "label": "上下身解耦 (AMP 速度/方向 + 上肢 8-DoF)",
+      "relay_mode": "decoupled",
+      "stand_test": false,
+      "needs_vision": true,
+      "activate_cmd": "mode arm external",
+      "restore_cmd": "mode arm auto",
+      "summary": "下半身由 AMP 跟踪人的比例速度与朝向 (/rt/cmd_vel + /rt/imu_state)，上半身跟踪双臂 8-DoF (/rt/arm_trajectory)；手柄优先级最高，须吊架保护"
+    }
+  }
+}

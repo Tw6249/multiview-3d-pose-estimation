@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "name": "wbc_controller_roban_s17",
+  "status": "Simulation-only controller configuration for Leju Roban 2.2 (biped_s17 / roban_s17, 21 body DoF) with HEFT whole-body tracking policy. Not bound to a physical Roban unit.",
+  "robot_spec": "robot_roban_s17_21dof",
+  "rates": {
+    "command_hz": 500,
+    "policy_hz": 50,
+    "policy_intra_op_threads": 1
+  },
+  "watchdog": {
+    "lowstate_stale_ms": 20.0,
+    "reference_stale_ms": 100.0,
+    "policy_target_stale_ms": 60.0,
+    "reference_max_future_ms": 5.0,
+    "lowstate_max_future_ms": 50.0,
+    "stall_hold_ms": 80.0
+  },
+  "startup": {
+    "state_wait_s": 2.0,
+    "ramp_to_stance_s": 2.0,
+    "gain_ramp_s": 0.5,
+    "max_ramp_joint_speed_rad_s": 0.5,
+    "arm_adducted_threshold_rad": 0.3,
+    "arm_clearance_roll_rad": 0.45,
+    "hip_adducted_threshold_rad": 0.15,
+    "arm_yaw_twisted_threshold_rad": 0.6,
+    "arm_pitch_forward_clear_rad": -0.2,
+    "ramp_stage1_min_s": 0.8,
+    "max_initial_stance_deviation_rad": 1.5,
+    "max_initial_stance_deviation_rad_per_joint": {},
+    "max_initial_speed_rad_s": 1.0,
+    "check_ramp_self_collision": true,
+    "self_collision_mjcf_asset": "roban_s17_mjcf_scene_rl",
+    "self_collision_removed_subtree_roots": ["zhead_1_link"],
+    "max_initial_penetration_m": 0.02,
+    "max_ramp_new_penetration_m": 0.003,
+    "max_ramp_worsening_m": 0.001,
+    "ramp_gain_scale": 1.0,
+    "open_loop_waist_kp_min": 40.0,
+    "open_loop_waist_kd_min": 3.5,
+    "ramp_joint_map": {
+      "left_hip_roll": "leg_l2_joint",
+      "right_hip_roll": "leg_r2_joint",
+      "left_shoulder_pitch": "zarm_l1_joint",
+      "left_shoulder_roll": "zarm_l2_joint",
+      "left_shoulder_yaw": "zarm_l3_joint",
+      "right_shoulder_pitch": "zarm_r1_joint",
+      "right_shoulder_roll": "zarm_r2_joint",
+      "right_shoulder_yaw": "zarm_r3_joint"
+    }
+  },
+  "engage": {
+    "clutch_s": 2.0,
+    "require_reference_status": ["tracking"],
+    "yaw_alignment": "at_engage"
+  },
+  "pose_alignment": {
+    "enabled": true,
+    "max_abs_dev_rad": 0.25,
+    "hold_s": 1.0,
+    "group_max_abs_dev_rad": {
+      "left_leg": 0.45,
+      "right_leg": 0.45,
+      "left_arm": 0.6,
+      "right_arm": 0.6
+    },
+    "joint_max_abs_dev_rad": {
+      "leg_l3_joint": 0.55,
+      "leg_r3_joint": 0.55,
+      "zarm_l3_joint": 0.95,
+      "zarm_r3_joint": 0.95
+    },
+    "exclude_groups": [],
+    "exclude_joints": [],
+    "max_update_gap_s": 0.1
+  },
+  "reference_conditioning": {
+    "mode": "rate_match",
+    "q_ema_tau_s": 0.045,
+    "delay_s": 0.04,
+    "reset_gap_s": 0.25,
+    "apply_to_controls": ["policy", "pd_reference"],
+    "per_control": {
+      "policy": {
+        "mode": "rate_match",
+        "delay_s": 0.04,
+        "q_ema_tau_s": 0.045
+      },
+      "pd_reference": {
+        "mode": "off"
+      }
+    },
+    "velocity": {
+      "source": "reference",
+      "window_s": 0.1667,
+      "reset_gap_s": 0.15
+    }
+  },
+  "loss_fallback": {
+    "mode": "natural",
+    "hold_s": 0.5,
+    "return_to_stance_s": 1.5,
+    "recover_blend_s": 0.3,
+    "natural": {
+      "return_s": 2.0,
+      "settle_rate_rad_s": 8.0,
+      "recover_blend_s": 0.5,
+      "recover_min_s": 0.5,
+      "recover_rate_rad_s": 2.0,
+      "coast_s": 0.0
+    }
+  },
+  "shutdown": {
+    "stance_hold_s": 0.5,
+    "gain_decay_s": 1.5,
+    "final_damping_s": 0.5
+  },
+  "damping_kd": 3.0,
+  "stance": {
+    "height_m": 0.75,
+    "source": "scene_rl.xml 'home' keyframe and config_heft.yaml neutral standing posture (all body joints 0 rad, base_link z = 0.75 m)."
+  },
+  "safety": {
+    "max_tilt_deg": {
+      "zero_gain": 90.0,
+      "hang": 25.0,
+      "ground": 35.0
+    },
+    "joint_limit_margin_rad": 0.1,
+    "max_joint_speed_rad_s": 20.0,
+    "max_tracking_error_rad": 2.5,
+    "max_target_rate_rad_s": 25.0,
+    "target_rate_dt_clip_s": [0.005, 0.1],
+    "max_motor_temp_c": 75.0,
+    "max_torque_ratio": 1.15,
+    "check_motor_error": true,
+    "release_mode_allowed_stages": ["dry_run", "zero_gain", "hang"],
+    "release_mode_max_speed_rad_s": 1.0,
+    "pd_reference_stages": ["hang"],
+    "policy_engage_stages": ["dry_run", "zero_gain", "ground"]
+  },
+  "remote": {
+    "button_bits": ["R1", "L1", "start", "select", "R2", "L2", "F1", "F2", "A", "B", "X", "Y", "up", "right", "down", "left"],
+    "damping_combo": ["L2", "B"],
+    "engage_combo": ["R1", "A"],
+    "disengage_combo": ["R1", "B"]
+  },
+  "independent_stop": {
+    "required": "Simulation only. Physical deployment requires Roban hardware E-stop, gantry, and LejuSDK binding.",
+    "configured": "SIMULATION_ONLY"
+  }
+}
