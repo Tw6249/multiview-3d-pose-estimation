@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "name": "g1_homing",
+  "status": "NEW 2026-12-04. Automated gantry joint-homing and safe posture recovery for Unitree G1 EDU 29-DoF (imitating Roban's no-manual-straightening ready-pose workflow). Verified in unit tests, MuJoCo self-collision verification against real recorded G1 hanging poses, and synthetic/loopback tests; NOT yet exercised on physical G1 hardware.",
+  "robot_spec": "robot_g1_29dof",
+  "rates": {
+    "command_hz": 500,
+    "status_print_hz": 1.0
+  },
+  "gains": {
+    "kp_by_group": {
+      "left_leg": 100.0,
+      "right_leg": 100.0,
+      "waist": 90.0,
+      "left_arm": 40.0,
+      "right_arm": 40.0,
+      "left_wrist": 18.0,
+      "right_wrist": 18.0
+    },
+    "kd_by_group": {
+      "left_leg": 4.0,
+      "right_leg": 4.0,
+      "waist": 4.5,
+      "left_arm": 2.0,
+      "right_arm": 2.0,
+      "left_wrist": 1.0,
+      "right_wrist": 1.0
+    },
+    "per_joint_kp": {
+      "left_ankle_pitch_joint": 40.0,
+      "left_ankle_roll_joint": 30.0,
+      "right_ankle_pitch_joint": 40.0,
+      "right_ankle_roll_joint": 30.0,
+      "left_wrist_pitch_joint": 12.0,
+      "left_wrist_yaw_joint": 12.0,
+      "right_wrist_pitch_joint": 12.0,
+      "right_wrist_yaw_joint": 12.0
+    },
+    "per_joint_kd": {
+      "left_ankle_pitch_joint": 2.0,
+      "left_ankle_roll_joint": 1.5,
+      "right_ankle_pitch_joint": 2.0,
+      "right_ankle_roll_joint": 1.5,
+      "left_wrist_pitch_joint": 0.8,
+      "left_wrist_yaw_joint": 0.8,
+      "right_wrist_pitch_joint": 0.8,
+      "right_wrist_yaw_joint": 0.8
+    },
+    "notes": "Gentle gantry open-loop PD gains. Waist kp=90 / kd=4.5 exceeds the ~30.9 N m/rad upper-body gravity stiffness verified on G1 (2026-11-11 gantry lesson) so the torso never buckles during homing or HOLD_STANCE; ankles and 5 N m wrists use conservative lower gains."
+  },
+  "planner": {
+    "max_homing_joint_speed_rad_s": 0.4,
+    "gain_ramp_s": 1.0,
+    "stage_min_s": 0.8,
+    "base_stage_s": 2.0,
+    "arm_adducted_threshold_rad": 0.35,
+    "hip_adducted_threshold_rad": 0.15,
+    "hip_yaw_twisted_threshold_rad": 0.4,
+    "knee_folded_threshold_rad": 0.9,
+    "arm_yaw_twisted_threshold_rad": 0.6,
+    "arm_pitch_extreme_threshold_rad": 1.0,
+    "self_collision_mjcf_asset": "g1_mjcf_sonic_scene43",
+    "check_self_collision": true,
+    "verify_samples_per_stage": 21,
+    "max_initial_penetration_m": 0.025,
+    "max_new_penetration_m": 0.003,
+    "max_worsening_m": 0.001,
+    "candidates": [
+      {
+        "name": "standard",
+        "arm_clear_rad": 0.55,
+        "hip_clear_rad": 0.22,
+        "overhead_arm_clear_rad": 0.85,
+        "unbend_elbow_first": false,
+        "separate_legs_before_arms": false
+      },
+      {
+        "name": "wide_arms_hips",
+        "arm_clear_rad": 0.85,
+        "hip_clear_rad": 0.32,
+        "overhead_arm_clear_rad": 1.05,
+        "unbend_elbow_first": false,
+        "separate_legs_before_arms": false
+      },
+      {
+        "name": "extra_wide_elbow_open",
+        "arm_clear_rad": 1.05,
+        "hip_clear_rad": 0.38,
+        "overhead_arm_clear_rad": 1.25,
+        "unbend_elbow_first": true,
+        "elbow_clear_rad": 0.35,
+        "separate_legs_before_arms": false
+      },
+      {
+        "name": "legs_first_wide",
+        "arm_clear_rad": 0.95,
+        "hip_clear_rad": 0.35,
+        "overhead_arm_clear_rad": 1.2,
+        "unbend_elbow_first": true,
+        "elbow_clear_rad": 0.35,
+        "separate_legs_before_arms": true
+      }
+    ],
+    "notes": "Ordered deterministic multi-stage clearance profiles verified by MuJoCo G1SelfCollisionChecker before sending any torque. First collision-free candidate wins; if all candidates fail, homing fails closed and reports the colliding link pairs."
+  },
+  "safety": {
+    "max_tilt_deg": 25.0,
+    "max_initial_speed_rad_s": 1.0,
+    "max_joint_speed_rad_s": 10.0,
+    "max_tracking_error_rad": 1.5,
+    "joint_limit_margin_rad": 0.1,
+    "homing_passive_droop_margin_rad_per_joint": {
+      "left_ankle_roll_joint": 0.16,
+      "right_ankle_roll_joint": 0.16
+    },
+    "max_motor_temp_c": 75.0,
+    "max_torque_ratio": 1.0,
+    "check_motor_error": true,
+    "lowstate_stale_ms": 50.0,
+    "lowstate_max_future_ms": 50.0,
+    "damping_combo": [
+      "L2",
+      "B"
+    ],
+    "notes": "Gantry-only safety profile. Passive ankle_roll droop tolerance (0.16 rad, matching wbc_controller.json 2026-11-18 hardware measurement of -0.3752 rad while hanging unloaded) applies ONLY during WAIT_STATE and HOMING while pulling ankles back to 0.0; HOLD_STANCE enforces strict 0.10 rad margins on all 29 joints."
+  },
+  "shutdown": {
+    "gain_decay_s": 1.5,
+    "final_damping_s": 0.5,
+    "damping_kd": 3.0
+  },
+  "ai_recovery": {
+    "high_level_mode_name": "ai",
+    "stand_fsm_ids": [
+      500,
+      200
+    ],
+    "stand_timeout_s": 15.0,
+    "poll_interval_s": 0.5,
+    "notes": "High-level recovery mode (--mode ai): checks MotionSwitcherClient ('ai') and LocoClient FSM ID (500 = Start/WalkRun; 0 = ZeroTorque; 1 = Damp; 3 = Sit; 706 = Squat2StandUp). Requires explicit operator confirmation before re-selecting 'ai' or commanding stand-up."
+  }
+}

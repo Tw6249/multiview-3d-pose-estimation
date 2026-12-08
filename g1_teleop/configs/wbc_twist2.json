@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "name": "twist2_1017_20k",
+  "source": {
+    "repo": "amazon-far/TWIST2",
+    "commit": "b06178f19a22f2138cbd31f60c6d494bc263f67d",
+    "model_file": "assets/ckpts/twist2_1017_20k.onnx",
+    "files": [
+      "deploy_real/robot_control/configs/g1.yaml",
+      "deploy_real/data_utils/params.py",
+      "deploy_real/data_utils/rot_utils.py",
+      "deploy_real/server_low_level_g1_sim.py",
+      "deploy_real/server_low_level_g1_real.py",
+      "deploy_real/server_motion_lib.py",
+      "legged_gym/legged_gym/envs/g1/g1_mimic_future_config.py",
+      "legged_gym/legged_gym/envs/g1/g1_mimic_future.py",
+      "legged_gym/legged_gym/envs/g1/g1_mimic_distill_config.py",
+      "rsl_rl/modules/actor_critic_future.py",
+      "assets/g1/g1_sim2sim_29dof.xml",
+      "assets/g1/g1_custom_collision_29dof.urdf"
+    ]
+  },
+  "robot_config": "robot_g1_29dof",
+  "assets": {
+    "onnx": "twist2_1017_20k_onnx",
+    "onnx_25k": "twist2_1017_25k_onnx",
+    "mjcf": "twist2_mjcf_sim2sim_29dof",
+    "meshes": "twist2_g1_meshes",
+    "urdf": "twist2_urdf_29dof"
+  },
+  "policy": {
+    "control_dt_s": 0.02,
+    "action_scale": 0.5,
+    "action_clip": 10.0,
+    "joint_names": [
+      "left_hip_pitch_joint",
+      "left_hip_roll_joint",
+      "left_hip_yaw_joint",
+      "left_knee_joint",
+      "left_ankle_pitch_joint",
+      "left_ankle_roll_joint",
+      "right_hip_pitch_joint",
+      "right_hip_roll_joint",
+      "right_hip_yaw_joint",
+      "right_knee_joint",
+      "right_ankle_pitch_joint",
+      "right_ankle_roll_joint",
+      "waist_yaw_joint",
+      "waist_roll_joint",
+      "waist_pitch_joint",
+      "left_shoulder_pitch_joint",
+      "left_shoulder_roll_joint",
+      "left_shoulder_yaw_joint",
+      "left_elbow_joint",
+      "left_wrist_roll_joint",
+      "left_wrist_pitch_joint",
+      "left_wrist_yaw_joint",
+      "right_shoulder_pitch_joint",
+      "right_shoulder_roll_joint",
+      "right_shoulder_yaw_joint",
+      "right_elbow_joint",
+      "right_wrist_roll_joint",
+      "right_wrist_pitch_joint",
+      "right_wrist_yaw_joint"
+    ],
+    "ankle_zero_dof_vel_joints": [
+      "left_ankle_pitch_joint",
+      "left_ankle_roll_joint",
+      "right_ankle_pitch_joint",
+      "right_ankle_roll_joint"
+    ],
+    "history_init": "zeros"
+  },
+  "observation": {
+    "mimic_dim": 35,
+    "proprio_dim": 92,
+    "single_dim": 127,
+    "history_len": 10,
+    "future_dim": 35,
+    "total_dim": 1432,
+    "mimic_terms": [
+      {"name": "root_lin_vel_xy_body", "slice": [0, 2], "units": "m/s", "scale": 1.0},
+      {"name": "root_z_m", "slice": [2, 3], "units": "m", "scale": 1.0},
+      {"name": "root_roll_pitch_rad", "slice": [3, 5], "units": "rad", "scale": 1.0},
+      {"name": "root_ang_vel_z_body", "slice": [5, 6], "units": "rad/s", "scale": 1.0},
+      {"name": "dof_pos_rad", "slice": [6, 35], "units": "rad", "scale": 1.0}
+    ],
+    "proprio_terms": [
+      {"name": "ang_vel_body", "slice": [35, 38], "units": "rad/s", "scale": 0.25},
+      {"name": "imu_roll_pitch_rad", "slice": [38, 40], "units": "rad", "scale": 1.0},
+      {"name": "dof_pos_rel_rad", "slice": [40, 69], "units": "rad", "scale": 1.0},
+      {"name": "dof_vel_rad_s", "slice": [69, 98], "units": "rad/s", "scale": 0.05},
+      {"name": "last_action", "slice": [98, 127], "units": "unitless", "scale": 1.0}
+    ],
+    "history_slice": [127, 1397],
+    "future_slice": [1397, 1432]
+  },
+  "gains": {
+    "real_robot_yaml": {
+      "kp": [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40, 150, 150, 150, 40, 40, 40, 40, 20, 20, 20, 40, 40, 40, 40, 20, 20, 20],
+      "kd": [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 4, 4, 5, 5, 5, 5, 1, 1, 1, 5, 5, 5, 5, 1, 1, 1],
+      "default_q": [-0.2, 0.0, 0.0, 0.4, -0.2, 0.0, -0.2, 0.0, 0.0, 0.4, -0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, -0.4, 0.0, 1.2, 0.0, 0.0, 0.0]
+    },
+    "sim_mujoco": {
+      "kp": [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40, 150, 150, 150, 40, 40, 40, 40, 4.0, 4.0, 4.0, 40, 40, 40, 40, 4.0, 4.0, 4.0],
+      "kd": [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 4, 4, 5, 5, 5, 5, 0.2, 0.2, 0.2, 5, 5, 5, 5, 0.2, 0.2, 0.2],
+      "default_q": [-0.2, 0.0, 0.0, 0.4, -0.2, 0.0, -0.2, 0.0, 0.0, 0.4, -0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, -0.4, 0.0, 1.2, 0.0, 0.0, 0.0]
+    }
+  },
+  "default_mimic_reference": {
+    "root_pos_m": [0.0, 0.0, 0.8],
+    "root_rpy_rad": [0.0, 0.0, 0.0],
+    "root_lin_vel_body_m_s": [0.0, 0.0, 0.0],
+    "root_ang_vel_body_rad_s": [0.0, 0.0, 0.0],
+    "joint_pos_rad": [-0.2, 0.0, 0.0, 0.4, -0.2, 0.0, -0.2, 0.0, 0.0, 0.4, -0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, -0.4, 0.0, 1.2, 0.0, 0.0, 0.0]
+  },
+  "sim": {
+    "sim_dt_s": 0.001,
+    "decimation": 20,
+    "initial_root_pos_m": [0.0, 0.0, 0.8],
+    "mjcf_joint_order": [
+      "left_hip_pitch_joint",
+      "left_hip_roll_joint",
+      "left_hip_yaw_joint",
+      "left_knee_joint",
+      "left_ankle_pitch_joint",
+      "left_ankle_roll_joint",
+      "right_hip_pitch_joint",
+      "right_hip_roll_joint",
+      "right_hip_yaw_joint",
+      "right_knee_joint",
+      "right_ankle_pitch_joint",
+      "right_ankle_roll_joint",
+      "waist_yaw_joint",
+      "waist_roll_joint",
+      "waist_pitch_joint",
+      "left_shoulder_pitch_joint",
+      "left_shoulder_roll_joint",
+      "left_shoulder_yaw_joint",
+      "left_elbow_joint",
+      "left_wrist_roll_joint",
+      "left_wrist_pitch_joint",
+      "left_wrist_yaw_joint",
+      "right_shoulder_pitch_joint",
+      "right_shoulder_roll_joint",
+      "right_shoulder_yaw_joint",
+      "right_elbow_joint",
+      "right_wrist_roll_joint",
+      "right_wrist_pitch_joint",
+      "right_wrist_yaw_joint"
+    ],
+    "stiffness": [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40, 150, 150, 150, 40, 40, 40, 40, 4.0, 4.0, 4.0, 40, 40, 40, 40, 4.0, 4.0, 4.0],
+    "damping": [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 4, 4, 5, 5, 5, 5, 0.2, 0.2, 0.2, 5, 5, 5, 5, 0.2, 0.2, 0.2],
+    "torque_limits_nm": [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40, 150, 150, 150, 40, 40, 40, 40, 4, 4, 4, 40, 40, 40, 40, 4, 4, 4],
+    "initial_joint_pos_rad": {
+      "left_hip_pitch_joint": -0.2,
+      "left_knee_joint": 0.4,
+      "left_ankle_pitch_joint": -0.2,
+      "right_hip_pitch_joint": -0.2,
+      "right_knee_joint": 0.4,
+      "right_ankle_pitch_joint": -0.2,
+      "left_shoulder_roll_joint": 0.4,
+      "left_elbow_joint": 1.2,
+      "right_shoulder_roll_joint": -0.4,
+      "right_elbow_joint": 1.2
+    }
+  },
+  "onnx_runtime": {
+    "intra_op_num_threads": 1,
+    "inter_op_num_threads": 1,
+    "providers": ["CPUExecutionProvider"]
+  },
+  "controller_adaptation": {
+    "safety": {
+      "max_tracking_error_rad": 1.2,
+      "max_target_rate_rad_s": 12.0
+    },
+    "reference_conditioning": {
+      "joint_vel_scale": 1.0
+    },
+    "sim": {
+      "plant_variant": "twist"
+    },
+    "notes": "TWIST2 uses TWIST-scale body PD gains (min kp*1.2/tau=0.960) compatible with 1.2 rad / 12.0 rad/s safety limits, and sim wrist kd=0.20 compatible with explicit-damping TWIST MuJoCo plant."
+  }
+}

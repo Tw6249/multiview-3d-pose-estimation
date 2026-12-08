@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "source": "Route 2 optional branch: causal real-time SMPL-24 kinematic IK fitter from Golden-27 3D keypoints for GEAR-SONIC Mode 2 ('smpl').",
+  "notes": "Used by g1_teleop/retargeting/smpl_ik.py (SmplIkRetargeter). Units: m, s, rad. Frames: world W (+X fwd, +Y left, +Z up, floor z = 0). External SMPL-X neutral model path is never copied into the git repo. Simulation / replay only; not a real-robot validation.",
+  "shared_config": "retarget_keypoint_ik",
+  "shared_keys": [
+    "robot",
+    "startup_blend_s",
+    "operator_calibration",
+    "frame_plausibility",
+    "min_views_for_new_motion",
+    "apply_floor_offset",
+    "body_frames_overrides",
+    "arm_gate"
+  ],
+  "shared_overrides": {},
+  "smplx_model_path": "~/datasets/smplx/SMPLX_NEUTRAL.npz",
+  "smplx_model_env": "G1_SMPLX_MODEL_PATH",
+  "output_shape_mode": "fitted_beta",
+  "output_shape_mode_note": "'fitted_beta' evaluates output smpl_joints_local with the operator's causally calibrated SMPL beta (clamped to [-3, 3]); 'neutral_beta' solves IK with calibrated beta for joint angles, then outputs smpl_joints_local on neutral beta=0 (canonical 1.70 m SMPL skeleton).",
+  "shape_calibration": {
+    "num_betas": 10,
+    "beta_reg": 0.0003,
+    "beta_clip": 2.5,
+    "fit_segments": [
+      "thigh",
+      "shank",
+      "trunk",
+      "upper_arm",
+      "forearm"
+    ]
+  },
+  "pelvis_trunk_share": 0.5,
+  "pelvis_trunk_share_note": "Matches configs/body_frames.json pelvis.trunk_share=0.5: two hip keypoints cannot observe pelvic pitch about the hip line, so pelvis pitch = trunk_share * trunk pitch and SMPL spine1/2/3 absorb the remaining torso bend.",
+  "ik": {
+    "max_iter": 10,
+    "tol_step": 1e-4,
+    "lm_damping": 1e-2,
+    "weights": {
+      "mid_hip_pos": 15.0,
+      "hip_line_dir": 10.0,
+      "trunk_vec": 10.0,
+      "shoulder_line_dir": 8.0,
+      "pelvis_heading_prior": 3.5,
+      "thigh": 12.0,
+      "shank": 12.0,
+      "leg_reach": 4.0,
+      "foot": 3.5,
+      "upper_arm": 10.0,
+      "forearm": 10.0,
+      "arm_reach": 3.0,
+      "hand": 0.8,
+      "head": 2.0
+    },
+    "pose_prior": {
+      "spine": 0.15,
+      "collar": 2.5,
+      "neck": 0.8,
+      "hip_twist": 0.15,
+      "hip_flex_abd": 0.02,
+      "knee_nonhinge": 8.0,
+      "knee_flex": 0.01,
+      "ankle_observed": 0.15,
+      "ankle_unobserved": 4.0,
+      "shoulder_twist": 0.12,
+      "shoulder_swing": 0.02,
+      "elbow_nonhinge": 8.0,
+      "elbow_flex": 0.01,
+      "wrist_observed": 0.5,
+      "wrist_unobserved": 4.0
+    },
+    "velocity_reg": {
+      "root_rot": 0.15,
+      "spine": 0.4,
+      "collar": 0.6,
+      "neck": 0.4,
+      "hip": 0.12,
+      "knee": 0.08,
+      "ankle": 0.15,
+      "shoulder": 0.12,
+      "elbow": 0.08,
+      "wrist": 0.25
+    },
+    "joint_limits_rad": {
+      "knee_flex_min": 0.0,
+      "knee_flex_max": 2.5,
+      "elbow_flex_min": 0.0,
+      "elbow_flex_max": 2.6,
+      "ankle_abs_max": 0.9,
+      "spine_abs_max": 0.7,
+      "collar_abs_max": 0.45,
+      "neck_abs_max": 0.85,
+      "wrist_abs_max": 1.1
+    }
+  },
+  "use_hand_targets": false,
+  "use_hand_targets_note": "Matches retarget_gmr.json default (hand orientation weight 0): COCO hand MCPs frequently drop to 2 views and jitter; neutral wrist keeps SMPL hands clean while wrists follow forearms.",
+  "release_blend_s": 0.3,
+  "wrist_q6_mode": "zero",
+  "wrist_q6_mode_note": "'zero' outputs neutral zeros for the 6 SONIC G1 wrist angles (matching NVIDIA soma_to_smpl.py for markerless camera teleop)."
+}

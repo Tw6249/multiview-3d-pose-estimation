@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "name": "twist_general_v1",
+  "status": "Spec read from the TWIST source (2026-11-11). Verified in simulation only: ONNX vs TorchScript agreement and the MuJoCo sim2sim check of tools/twist_sim_check.py (TWIST's own MJCF and gains). Nothing here is a real-robot result.",
+  "notes": "Citations are file:line of the TWIST clone at outputs/third_party/TWIST (commit below). Abbreviations: SIM = deploy_real/server_low_level_g1_sim.py, REAL = deploy_real/server_low_level_g1_real.py, HIGH = deploy_real/server_high_level_motion_lib.py, YAML = deploy_real/robot_control/configs/g1.yaml, WRAP = deploy_real/robot_control/g1_wrapper.py, PARAMS = deploy_real/data_utils/params.py, ROT = deploy_real/data_utils/rot_utils.py, CFG = legged_gym/legged_gym/envs/g1/g1_mimic_distill_config.py, ENV = legged_gym/legged_gym/envs/g1/g1_mimic_distill.py, CHAR = legged_gym/legged_gym/envs/base/humanoid_char.py, MIMIC = legged_gym/legged_gym/envs/base/humanoid_mimic.py, LEGGED = legged_gym/legged_gym/envs/base/legged_robot.py, MLIB = pose/pose/utils/motion_lib_pkl.py, TU = pose/pose/utils/torch_utils.py, JIT = legged_gym/legged_gym/scripts/save_jit_stu_rlbc.py, URDF = assets/g1/g1_custom_collision_with_fixed_hand.urdf, MJCF = assets/g1/g1_sim2sim_with_wrist_roll.xml.",
+  "source": {
+    "repo": "https://github.com/YanjieZe/TWIST",
+    "commit": "42d8c134739eee51f28d7cc0ff72a86728afb8dc",
+    "commit_date": "2025-11-01",
+    "cloned": "2026-11-11, git clone --depth 1 into outputs/third_party/TWIST (treated as untrusted data; its scripts were never run)",
+    "license": "MIT (repo LICENSE, Yanjie Ze); legged_gym and rsl_rl BSD-3 (ETH Zurich / NVIDIA); assets/unitree_g1 Unitree copyright",
+    "checkpoint": "assets/twist_general_motion_tracker.pt",
+    "checkpoint_sha256": "0ec24c54c1e1502f5c7bd27efb39ecc0630c06b5c01dc640a6d493d672fc515c",
+    "checkpoint_format": "TorchScript zip archive '0927_twist_rlbcstu-47500-jit' (code/__torch__, constants.pkl): torch.jit.trace of HardwareRefNN = Normalizer (x - mean) / (std + eps), clamp(-inf, inf) -> Actor (JIT:30-67, traced with torch.ones(2, 1155) at JIT:116-125). README calls it the trained student checkpoint."
+  },
+  "assets": {
+    "onnx": "twist_general_tracker_onnx",
+    "checkpoint": "twist_general_tracker_pt",
+    "golden_io": "twist_onnx_golden_io",
+    "mjcf": "twist_mjcf_sim2sim_wrist_roll",
+    "meshes": "twist_g1_meshes",
+    "urdf": "twist_urdf_fixed_hand"
+  },
+  "robot_config": "robot_g1_29dof",
+  "control": {
+    "control_dt_s": 0.02,
+    "source": "YAML:1 control_dt 0.02 (real); SIM:121-122 sim_dt 0.001 x decimation 20; training CFG:124 sim dt 0.002 x CFG:120 decimation 10 = 0.02 s; HIGH:115 control_dt 0.02"
+  },
+  "network": {
+    "input_name": "obs",
+    "output_name": "actions",
+    "obs_dim": 1155,
+    "action_dim": 23,
+    "structure": "Actor (rsl_rl/rsl_rl/modules/actor_critic_mimic.py:82-122): motion encoder Linear(31, 60)-SiLU-Linear(60, 128) on obs[:, :31]; backbone input = [obs[:, 31:], obs[:, :31], latent] (1283) -> 512-512-256-128 (LayerNorm before the last SiLU) -> 23, SiLU (CFG:454-459)",
+    "onnx_opset": 17
+  },
+  "policy_joint_names": [
+    "left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint", "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint",
+    "right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint", "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint",
+    "waist_yaw_joint", "waist_roll_joint", "waist_pitch_joint",
+    "left_shoulder_pitch_joint", "left_shoulder_roll_joint", "left_shoulder_yaw_joint", "left_elbow_joint",
+    "right_shoulder_pitch_joint", "right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint"
+  ],
+  "policy_joint_order_source": "Isaac Gym DOF order of the training URDF (CFG:132 g1_custom_collision_with_fixed_hand.urdf): its 23 revolute joints in file order (URDF:79-1224; wrists are fixed joints URDF:772/801/830/1231/1260/1289). reindex() is the identity (LEGGED:202-203). Same order in the deploy code: REAL motor maps YAML:13 [0..11] + YAML:26-28 [12,13,14,15,16,17,18,22,23,24,25]; SIM body_ids SIM:192-197 over the 25-DoF MJCF order. Equals robot_g1_29dof subset body_23dof_no_wrist (checked by tests/test_twist_spec.py).",
+  "joints": {
+    "source": "default_rad: CFG:69-97 default_joint_angles = SIM:127-133 default_dof_pos = YAML:21-23 + YAML:38-40 (the action offset). kp/kd: CFG:100-117 (by name: hip 100/2, knee 150/4, ankle 40/2, waist 150/4, shoulder 40/5, elbow 40/5) = YAML:14-19 + YAML:30-36 = SIM:152-165. Wrists (not in the policy): YAML:43-53 wrist_kps 20, wrist_kds 1, wrist_target 0 (SIM:156/163 wrist roll 20/1).",
+    "left_hip_pitch_joint": {"default_rad": -0.2, "kp": 100.0, "kd": 2.0},
+    "left_hip_roll_joint": {"default_rad": 0.0, "kp": 100.0, "kd": 2.0},
+    "left_hip_yaw_joint": {"default_rad": 0.0, "kp": 100.0, "kd": 2.0},
+    "left_knee_joint": {"default_rad": 0.4, "kp": 150.0, "kd": 4.0},
+    "left_ankle_pitch_joint": {"default_rad": -0.2, "kp": 40.0, "kd": 2.0},
+    "left_ankle_roll_joint": {"default_rad": 0.0, "kp": 40.0, "kd": 2.0},
+    "right_hip_pitch_joint": {"default_rad": -0.2, "kp": 100.0, "kd": 2.0},
+    "right_hip_roll_joint": {"default_rad": 0.0, "kp": 100.0, "kd": 2.0},
+    "right_hip_yaw_joint": {"default_rad": 0.0, "kp": 100.0, "kd": 2.0},
+    "right_knee_joint": {"default_rad": 0.4, "kp": 150.0, "kd": 4.0},
+    "right_ankle_pitch_joint": {"default_rad": -0.2, "kp": 40.0, "kd": 2.0},
+    "right_ankle_roll_joint": {"default_rad": 0.0, "kp": 40.0, "kd": 2.0},
+    "waist_yaw_joint": {"default_rad": 0.0, "kp": 150.0, "kd": 4.0},
+    "waist_roll_joint": {"default_rad": 0.0, "kp": 150.0, "kd": 4.0},
+    "waist_pitch_joint": {"default_rad": 0.0, "kp": 150.0, "kd": 4.0},
+    "left_shoulder_pitch_joint": {"default_rad": 0.0, "kp": 40.0, "kd": 5.0},
+    "left_shoulder_roll_joint": {"default_rad": 0.4, "kp": 40.0, "kd": 5.0},
+    "left_shoulder_yaw_joint": {"default_rad": 0.0, "kp": 40.0, "kd": 5.0},
+    "left_elbow_joint": {"default_rad": 1.2, "kp": 40.0, "kd": 5.0},
+    "left_wrist_roll_joint": {"default_rad": 0.0, "kp": 20.0, "kd": 1.0},
+    "left_wrist_pitch_joint": {"default_rad": 0.0, "kp": 20.0, "kd": 1.0},
+    "left_wrist_yaw_joint": {"default_rad": 0.0, "kp": 20.0, "kd": 1.0},
+    "right_shoulder_pitch_joint": {"default_rad": 0.0, "kp": 40.0, "kd": 5.0},
+    "right_shoulder_roll_joint": {"default_rad": -0.4, "kp": 40.0, "kd": 5.0},
+    "right_shoulder_yaw_joint": {"default_rad": 0.0, "kp": 40.0, "kd": 5.0},
+    "right_elbow_joint": {"default_rad": 1.2, "kp": 40.0, "kd": 5.0},
+    "right_wrist_roll_joint": {"default_rad": 0.0, "kp": 20.0, "kd": 1.0},
+    "right_wrist_pitch_joint": {"default_rad": 0.0, "kp": 20.0, "kd": 1.0},
+    "right_wrist_yaw_joint": {"default_rad": 0.0, "kp": 20.0, "kd": 1.0}
+  },
+  "action": {
+    "scale": 0.5,
+    "clip": 10.0,
+    "target_rule": "target_policy = default_policy + scale * clip(raw, -clip, clip) (SIM:285-287, REAL:167-168); PD target velocity 0 (SIM:302, WRAP:203)",
+    "last_action_rule": "the observation's last action is the RAW (unclipped) network output of the previous step (SIM:284, REAL:165; training stores the unclipped action in action_history_buf, CHAR:103-106, and observes action_history_buf[:, -1], ENV:267); zeros after reset (SIM:124, REAL:82, MIMIC:211)",
+    "source": "action_scale CFG:119 = SIM:174 = YAML:58; clip: training clips at normalization.clip_actions / action_scale = 5.0 / 0.5 = 10 (CFG:128, CHAR:119-120), deploy np.clip(raw, -10, 10) (SIM:285, REAL:167)",
+    "training_action_delay": "the student was trained with a random 0 or 1 policy-step action delay (CFG:272-273, CHAR:108-115; student counter starts past the warm-up, ENV:105-107); not reproduced at deployment"
+  },
+  "wrists": {
+    "roll_target": "reference",
+    "pitch_yaw_target_rad": 0.0,
+    "source": "REAL sends wrist_target 0 to all six wrist motors (WRAP:218-225) then overwrites motors 19 / 26 (wrist roll) with the reference wrist roll (WRAP:227-232, REAL:150/172-173); SIM drives the MJCF wrist-roll joints with the reference wrist roll (SIM:269, SIM:288) and the MJCF has no wrist pitch / yaw joints. The high-level motion-library server publishes wrist roll = 0 (HIGH:59-64).",
+    "notes": "Training had all three wrist joints FIXED at 0 (URDF:772/801/830/1231/1260/1289, CFG:132 'with_fixed_hand'), so any wrist motion at deployment is outside the training distribution. 'roll_target': 'reference' follows the TWIST deploy rule; 'zero' reproduces the training condition."
+  },
+  "observation": {
+    "obs_dim": 1155,
+    "single_dim": 105,
+    "mimic_dim": 31,
+    "proprio_dim": 74,
+    "history_len": 10,
+    "layout": "obs = [mimic (31), proprio (74), history (10 x 105)]; mimic + proprio = obs_full of this step (SIM:275-277, REAL:156-159, ENV:302-305 + ENV:317-318). Sizes: CFG:309-319, SIM:180-181, REAL:73-74.",
+    "mimic_terms": [
+      {"name": "ref_root_height", "slice": [0, 1], "unit": "m", "rule": "reference root (pelvis) z above the floor, unscaled", "source": "ENV:236/247 root_pos[..., 2:3]; HIGH:67; training height_offset 0.0 (humanoid_char_config.py:298, not applied to the mimic obs ENV:213)"},
+      {"name": "ref_roll_pitch_yaw", "slice": [1, 4], "unit": "rad", "rule": "intrinsic Z-Y-X Euler angles of the reference root quaternion in the world frame (roll = atan2(2(wx+yz), 1-2(x^2+y^2)), pitch = asin(clip(2(wy-zx), -1, 1)), yaw = atan2(2(wz+xy), 1-2(y^2+z^2))); yaw is the ABSOLUTE world heading of the reference (the robot's own yaw is never observed)", "source": "ENV:215 euler_from_quaternion (LEGGED:56-76, xyzw); HIGH:47; ROT:3-20 / ROT:55-75"},
+      {"name": "ref_root_lin_vel_root", "slice": [4, 7], "unit": "m/s", "rule": "R(q_ref)^T v_world: reference root linear velocity rotated into the reference ROOT frame by the full root rotation (not heading only)", "source": "ENV:219-220 quat_rotate_inverse(root_rot, root_vel) with global_obs = False (CFG:57); HIGH:53; motion-library velocities are world-frame forward differences smoothed by a centred 19-tap box filter (MLIB:74-77)"},
+      {"name": "ref_root_yaw_rate", "slice": [7, 8], "unit": "rad/s", "rule": "z component of the reference root angular velocity expressed in the reference root (body) frame; RobotReference.root_ang_vel_rad_s is already body-frame, so this is root_ang_vel_rad_s[2]", "source": "ENV:221 + ENV:239/250 root_ang_vel[..., 2:3]; HIGH:54/70; world angular velocity from quat_diff = q1 * conj(q0) (TU:244-246, MLIB:79-83)"},
+      {"name": "ref_joint_pos", "slice": [8, 31], "unit": "rad", "rule": "23 reference joint angles in policy order, absolute (not minus default), unscaled", "source": "ENV:240/251 dof_pos; HIGH:71; SIM:51-58 drops the two wrist-roll entries (33-float Redis list, ids 27 / 32)"}
+    ],
+    "proprio_terms": [
+      {"name": "base_ang_vel", "slice": [31, 34], "unit": "rad/s x 0.25", "rule": "pelvis IMU gyroscope (body frame) x ang_vel scale", "source": "ENV:263 base_ang_vel * obs_scales.ang_vel; base_ang_vel = quat_rotate_inverse(base_quat, world ang vel) (CHAR:207); SIM:208/253; REAL:132, WRAP:186-188; YAML:7 imu_type pelvis"},
+      {"name": "base_roll_pitch", "slice": [34, 36], "unit": "rad", "rule": "roll and pitch (same Z-Y-X formula) of the pelvis IMU quaternion, unscaled", "source": "ENV:258 imu_obs = (roll, pitch) from CHAR:210; SIM:249/254 quatToEuler(quat)[:2]; REAL:126/133"},
+      {"name": "dof_pos_minus_default", "slice": [36, 59], "unit": "rad x 1.0", "rule": "(q - default_policy) x dof_pos scale, policy order", "source": "ENV:265; SIM:255; REAL:134"},
+      {"name": "dof_vel", "slice": [59, 82], "unit": "rad/s x 0.05", "rule": "dq x dof_vel scale, policy order, with the four ankle entries (policy indices 4, 5, 10, 11) set to exactly 0", "source": "ENV:266 + ENV:276-280; SIM:250-251/256; REAL:128-129/135"},
+      {"name": "last_action", "slice": [82, 105], "unit": "raw network output", "rule": "previous step's raw (unclipped) action, policy order; zeros after reset", "source": "ENV:267; SIM:124/257/284; REAL:82/136/165"}
+    ],
+    "scales": {"ang_vel": 0.25, "dof_pos": 1.0, "dof_vel": 0.05, "source": "humanoid_char_config.py:232-237 obs_scales (inherited by CFG, whose normalization only overrides clip_actions, CFG:127-128); YAML:55-57; SIM:253-256"},
+    "zeroed_dof_vel_joints": ["left_ankle_pitch_joint", "left_ankle_roll_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint"],
+    "history_rule": "history = the previous 10 obs_full vectors (105 each), OLDEST first, flattened; the current obs_full is not part of it (it sits in obs[0:105]) and is appended only after the observation is built (SIM:276-278, REAL:158-160, ENV:331-339).",
+    "history_init": "zeros",
+    "history_init_options": {
+      "zeros": "TWIST deploy (SIM:182-184, REAL:78-79): a deque of 10 zero vectors at start, shifted as steps accumulate",
+      "training": "training (MIMIC:209 zero at reset, then ENV:331-339): step 0 sees a zero history, then the history is replaced by 10 copies of the newest obs_full while episode_length_buf <= 1 (steps 0 and 1), normal shifting from step 2"
+    },
+    "clip_observations": 100.0,
+    "clip_note": "training clips the whole observation at +-100 (CHAR:132-133, humanoid_char_config.py:239); the TWIST deploy code does not; the adapter follows the deploy code (no clipping) and the network's normaliser itself has clip +-inf (JIT:66, rsl_rl/rsl_rl/utils/normalizer.py:78-80)",
+    "noise": "training adds uniform proprio noise (CFG:275-284, ENV:270-275); deployment adds none",
+    "dtype": "assembled in float64, cast to float32 for the network (SIM:280 torch.from_numpy(obs_buf).float())",
+    "reference_timing": "training and the motion-library server sample the reference one control step AHEAD of the current motion time (CFG:299 student tar_obs_steps[0] = 1, ENV:208-209 + ENV:252 '[:, 0:1]'; HIGH:36-37 with default --steps 1 at HIGH:209). A live stream cannot look ahead: the adapter uses the RobotReference it is given; any lookahead is the caller's choice and must be stated with the result."
+  },
+  "default_mimic_reference": {
+    "root_height_m": 0.793,
+    "roll_pitch_yaw_rad": [0.0, 0.0, 0.0],
+    "root_lin_vel_root_m_s": [0.0, 0.0, 0.0],
+    "yaw_rate_rad_s": 0.0,
+    "joint_pos_rad": {
+      "left_hip_pitch_joint": -0.2, "left_knee_joint": 0.4, "left_ankle_pitch_joint": -0.2,
+      "right_hip_pitch_joint": -0.2, "right_knee_joint": 0.4, "right_ankle_pitch_joint": -0.2,
+      "left_shoulder_roll_joint": 0.2, "left_elbow_joint": 1.2,
+      "right_shoulder_roll_joint": -0.2, "right_elbow_joint": 1.2
+    },
+    "joint_pos_note": "joints not listed are 0 (incl. wrist roll). Note: the default REFERENCE has shoulder roll +-0.2 while the action offset default_rad has +-0.4.",
+    "source": "PARAMS:4-18 DEFAULT_MIMIC_OBS_G1 (also SIM:141, HIGH:123); what TWIST streams when idle and interpolates back to over 2 s on exit (HIGH:188-200)"
+  },
+  "startup": {
+    "real": "zero torque (kp = kd = 0, tau = 0: command_helper.py:21-28) until START (WRAP:103-109); 2 s linear joint interpolation from the measured pose to default_rad incl. wrists 0 with the policy gains (WRAP:111-140); hold default until button A (WRAP:143-169); then the policy loop with history zeros and last action zeros (REAL:92-99, REAL:76-82). No reference age check, no tilt guard (REAL:115-177).",
+    "sim": "the low-level server sets qpos to root (0, 0, 0.793), quat [0, 0, 0, 1] in MuJoCo wxyz order (= 180 deg yaw), joints = default with shoulder roll +-0.2 (SIM:142-151), and runs the policy from the first step; it raises if no reference is in Redis (SIM:265-273), so the high-level server must publish first (README 'warm up the redis server').",
+    "teleop_transition": "the legacy teleop server blends the mimic observation linearly from the last one to the live one over 1.0 s at 50 Hz when entering teleop (deploy_real/server_motion_optitrack_v2 (legacy).py:282-283 and :328-337)"
+  },
+  "shutdown": {
+    "real": "SELECT button or any exception -> zero_torque_state() in finally (REAL:119-121, REAL:178-181): kp = kd = 0, tau = 0, i.e. the robot goes limp (needs the gantry).",
+    "high_level": "on exit the motion server interpolates to DEFAULT_MIMIC_OBS over 2 s (HIGH:188-200). The 33-float Redis payload has no timestamp, so a stalled publisher is not detected by the low-level loop."
+  },
+  "twist_sim": {
+    "mjcf_joint_order": [
+      "left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint", "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint",
+      "right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint", "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint",
+      "waist_yaw_joint", "waist_roll_joint", "waist_pitch_joint",
+      "left_shoulder_pitch_joint", "left_shoulder_roll_joint", "left_shoulder_yaw_joint", "left_elbow_joint", "left_wrist_roll_joint",
+      "right_shoulder_pitch_joint", "right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint", "right_wrist_roll_joint"
+    ],
+    "stiffness": [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40, 150, 150, 150, 40, 40, 40, 40, 20, 40, 40, 40, 40, 20],
+    "damping": [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 4, 4, 4, 5, 5, 5, 5, 1, 5, 5, 5, 5, 1],
+    "torque_limits_nm": [88, 139, 88, 139, 50, 50, 88, 139, 88, 139, 50, 50, 88, 50, 50, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+    "sim_dt_s": 0.001,
+    "decimation": 20,
+    "initial_root_pos_m": [0.0, 0.0, 0.793],
+    "initial_joint_pos_rad": {"left_hip_pitch_joint": -0.2, "left_knee_joint": 0.4, "left_ankle_pitch_joint": -0.2, "right_hip_pitch_joint": -0.2, "right_knee_joint": 0.4, "right_ankle_pitch_joint": -0.2, "left_shoulder_roll_joint": 0.2, "left_elbow_joint": 1.2, "right_shoulder_roll_joint": -0.2, "right_elbow_joint": 1.2},
+    "pd_rule": "tau = kp (q* - q) - kd dq at every 1 ms physics step, clipped to torque_limits_nm, written to the MJCF torque motors (SIM:302-307)",
+    "source": "SIM:152-172 (stiffness, damping, torque limits in MJCF actuator order), SIM:91 + MJCF:3 timestep 0.001 (PGS, 50 iterations), SIM:121-122 decimation, SIM:142-151 initial qpos, MJCF:250-274 motors (ctrlrange +-200; joint actuatorfrcrange MJCF:58-221), MJCF:277-281 sensors (framequat 'orientation' + gyro 'angular-velocity' at site imu_in_pelvis; the MJCF noise attributes are not applied by MuJoCo 3.3.7, measured 2026-11-11), MJCF:300-301 floor friction 0.6.",
+    "notes": "TWIST's hip-roll torque limit is 139 N m (rev_1_0 model, 22.5 reduction; assets/g1/README.md table, mode_machine 5) while robot_g1_29dof.json has 88 N m; the MJCF has no armature on waist_pitch and wrist roll (training URDF armature list CFG:160 has 0.0103 for all waist joints). These are TWIST's own sim2sim settings and are reproduced unchanged."
+  },
+  "export_env": {
+    "venv": "outputs/g1_teleop/envs/torch_export",
+    "python_request": "3.11.9",
+    "torch_requirement": "torch==2.5.1",
+    "torch_index_url": "https://download.pytorch.org/whl/cpu",
+    "packages": ["numpy==1.26.4", "onnx==1.23.2", "onnxruntime==1.22.0"],
+    "package_index_url": "https://pypi.tuna.tsinghua.edu.cn/simple",
+    "tolerance_max_abs": 1e-05,
+    "n_random_min": 1000,
+    "notes": "uv-managed CPython 3.11.9 + CPU torch; the versions installed and used for the 2026-11-11 export (onnx was unpinned in the brief; 1.23.2 is what uv resolved and is pinned here for reproducibility). The venv is never used for anything but this export."
+  },
+  "verification": {
+    "label": "SIMULATION / OFFLINE ONLY (2026-11-11); no real-robot result",
+    "onnx_export": "outputs/g1_teleop/twist/models/export_report.json: torch 2.5.1+cpu -> ONNX opset 17, max |TorchScript - onnxruntime 1.22.0| = 4.77e-06 over 2623 batch-1 inputs (2000 random in-distribution, 620 adapter-built, 3 special) and batches 2 / 7 / 64; re-export reproduced the same sha256",
+    "adapter_vs_twist_loop": "tests/test_twist_sim.py: adapter observation and PD targets equal a literal transcription of server_low_level_g1_sim.py within 2e-06 (200 ticks with the ONNX network, measured 2026-11-11)",
+    "sim2sim": "python -m g1_teleop.tools.twist_sim_check; runs outputs/g1_teleop/twist/sim_check/20261111_* (summary.json each)",
+    "notes": "numbers are reproduced by the commands above; see each summary.json for the conditions"
+  },
+  "onnx_runtime": {
+    "providers": ["CPUExecutionProvider"],
+    "intra_op_num_threads": 1,
+    "inter_op_num_threads": 1,
+    "notes": "robot runtime runs onnxruntime 1.22 CPU; one thread keeps the 50 Hz step jitter low and the result deterministic"
+  },
+  "controller_adaptation": {
+    "safety": {
+      "max_tracking_error_rad": 1.2,
+      "max_target_rate_rad_s": 12.0
+    },
+    "reference_conditioning": {
+      "joint_vel_scale": 1.0
+    },
+    "sim": {
+      "plant_variant": "wrist_implicit_damping"
+    },
+    "notes": "TWIST uses high-stiffness leg/ankle springs (min kp*1.2/tau=0.960) compatible with 1.2 rad / 12.0 rad/s safety limits; wrist kd=1.0 requires implicit wrist damping in 1 ms MuJoCo sim."
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "notes": "Work package 'twist2' manifest fragment (merged by g1_teleop.assets). Clone files: amazon-far/TWIST2@b06178f19a22f2138cbd31f60c6d494bc263f67d shallow-cloned 2026-11-13 into outputs/third_party/TWIST2 (git-ignored). Ships prebuilt ONNX policies, 29-DoF MJCF/URDF, and example motions directly.",
+  "assets": {
+    "twist2_1017_20k_onnx": {
+      "path": "outputs/third_party/TWIST2/assets/ckpts/twist2_1017_20k.onnx",
+      "sha256": "2d1fb3a31e4e967f70ecfefc3ad1e7b2ac491677068b89f60b565a94e7735061",
+      "kind": "file",
+      "provenance": "amazon-far/TWIST2@b06178f assets/ckpts/twist2_1017_20k.onnx (official README / sim2sim.sh / sim2real.sh default); 29 actions, 1432-d observation (127 single * 11 + 35 future)",
+      "license": "TWIST2 repository LICENSE"
+    },
+    "twist2_1017_25k_onnx": {
+      "path": "outputs/third_party/TWIST2/assets/ckpts/twist2_1017_25k.onnx",
+      "sha256": "126ab9089b6ca0be8b6582fc9ef17b0b6c6d6577378f9324a2e10d580fe48f2e",
+      "kind": "file",
+      "provenance": "amazon-far/TWIST2@b06178f assets/ckpts/twist2_1017_25k.onnx; 29 actions, 1432-d observation",
+      "license": "TWIST2 repository LICENSE"
+    },
+    "twist2_mjcf_sim2sim_29dof": {
+      "path": "outputs/third_party/TWIST2/assets/g1/g1_sim2sim_29dof.xml",
+      "sha256": "8e185a84604f2a05eaa6f13efd96bc162a68368b933605fb164e8159cd3593d2",
+      "kind": "file",
+      "provenance": "amazon-far/TWIST2@b06178f assets/g1/g1_sim2sim_29dof.xml used by deploy_real/server_low_level_g1_sim.py (all 29 actuated hinge joints, 1 ms PGS, floor friction 1.6, imu_in_pelvis sensors)",
+      "license": "TWIST2 repository; G1 meshes Unitree"
+    },
+    "twist2_g1_meshes": {
+      "path": "outputs/third_party/TWIST2/assets/g1/meshes",
+      "kind": "dir",
+      "check_file": "pelvis.STL",
+      "sha256": "5ba6bbc888e630550140d3c26763f10206da8c8bd30ed886b8ede41c61f57a31",
+      "provenance": "amazon-far/TWIST2@b06178f assets/g1/meshes (64 STL files)",
+      "license": "Unitree G1 description"
+    },
+    "twist2_urdf_29dof": {
+      "path": "outputs/third_party/TWIST2/assets/g1/g1_custom_collision_29dof.urdf",
+      "sha256": "e2be8e6323c9af9b1e139f1ba6cfd405b0fa1f144e4fd137ef6c24680c114b2e",
+      "kind": "file",
+      "provenance": "amazon-far/TWIST2@b06178f training URDF (g1_mimic_distill_config.py / g1_mimic_future_config.py); 29 revolute joints in SDK order",
+      "license": "TWIST2 repository; G1 description Unitree"
+    },
+    "twist2_example_walk_001": {
+      "path": "outputs/third_party/TWIST2/assets/example_motions/0807_yanjie_walk_001.pkl",
+      "sha256": "ab264dea49acd42b0e90959e07b2c973183bb90ecc6b7303b8385ff112b7843f",
+      "kind": "file",
+      "provenance": "amazon-far/TWIST2@b06178f assets/example_motions/0807_yanjie_walk_001.pkl example motion clip",
+      "license": "TWIST2 repository"
+    }
+  }
+}

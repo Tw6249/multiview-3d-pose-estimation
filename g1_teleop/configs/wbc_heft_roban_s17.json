@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "name": "heft_roban_s17",
+  "source": {
+    "repo": "Leek-LYK/lejulab_platform",
+    "commit": "3d904079c17c1406ba997b1a829a3f3f83ac8189",
+    "config_file": "src/leju-controllers/leju-rl-controller/config/17/controllers/config_heft.yaml",
+    "model_file": "src/leju-controllers/leju-rl-controller/config/17/policy/heft/heft_roban_10w.onnx"
+  },
+  "robot_config": "robot_roban_s17_21dof",
+  "assets": {
+    "policy_onnx": "heft_roban_s17_10w_onnx",
+    "mjcf": "roban_s17_mjcf_scene_rl",
+    "mjcf_body": "roban_s17_mjcf_body",
+    "meshes": "roban_s17_meshes",
+    "config_yaml": "heft_roban_s17_config_yaml"
+  },
+  "policy": {
+    "control_dt_s": 0.02,
+    "reference_step_s": 0.02,
+    "preview_s": 0.16,
+    "input_name": "policy",
+    "output_name": "action",
+    "expected_obs_dim": 1313,
+    "future_steps": [0, 1, 2, 3, 4, 5, 6, 7, 8, -1, -2, -4, -8],
+    "history_steps": [0, 1, 2, 3, 4, 8, 12, 16, 20],
+    "prev_action_steps": 8,
+    "boot_indicator_max": 25.0,
+    "action_clip": 10.0,
+    "action_alpha": 0.9,
+    "align_initial_yaw": true,
+    "imu_on_torso": false,
+    "imu_on_torso_note": "False when RobotState.quat_wxyz is already base_link (RobanPhysicsPlant / RobotState contract); set true only for a transport whose IMU sits on the torso link above waist_yaw_joint (as LejuSDK live mode).",
+    "policy_joint_names": [
+      "waist_yaw_joint",
+      "leg_l1_joint",
+      "leg_l2_joint",
+      "leg_l3_joint",
+      "leg_l4_joint",
+      "leg_l5_joint",
+      "leg_l6_joint",
+      "leg_r1_joint",
+      "leg_r2_joint",
+      "leg_r3_joint",
+      "leg_r4_joint",
+      "leg_r5_joint",
+      "leg_r6_joint",
+      "zarm_l1_joint",
+      "zarm_l2_joint",
+      "zarm_l3_joint",
+      "zarm_l4_joint",
+      "zarm_r1_joint",
+      "zarm_r2_joint",
+      "zarm_r3_joint",
+      "zarm_r4_joint"
+    ],
+    "joint_direction_heft_order": [
+      -1.0,
+      1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+      1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+      1.0, 1.0, 1.0, 1.0,
+      1.0, 1.0, 1.0, 1.0
+    ],
+    "action_scale_heft_order": [
+      0.5,
+      0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+      0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+      1.0, 1.0, 1.0, 1.0,
+      1.0, 1.0, 1.0, 1.0
+    ]
+  },
+  "gains": {
+    "heft_default": {
+      "kp": [
+        90.1792, 150.0984, 40.1792, 150.0984, 34.2506, 34.2506,
+        90.1792, 150.0984, 40.1792, 150.0984, 34.2506, 34.2506,
+        40.1792,
+        14.2506, 14.2506, 14.2506, 14.2506,
+        14.2506, 14.2506, 14.2506, 14.2506
+      ],
+      "kd": [
+        3.5579, 8.3088, 3.5579, 8.3088, 2.9072, 2.9072,
+        3.5579, 8.3088, 3.5579, 8.3088, 2.9072, 2.9072,
+        3.5579,
+        1.9072, 1.9072, 1.9072, 1.9072,
+        1.9072, 1.9072, 1.9072, 1.9072
+      ],
+      "default_q": [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
+        0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0
+      ],
+      "notes": "Aligned with config_heft.yaml (reordered from HEFT order to ROBAN_21_JOINTS SDK order). HEFT outputs absolute targets (default_q = 0)."
+    }
+  },
+  "default_mimic_reference": {
+    "root_pos_m": [0.0, 0.0, 0.75],
+    "root_rpy_rad": [0.0, 0.0, 0.0],
+    "root_lin_vel_body_m_s": [0.0, 0.0, 0.0],
+    "root_ang_vel_body_rad_s": [0.0, 0.0, 0.0],
+    "joint_pos_rad": [
+      0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+      0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+      0.0,
+      0.0, 0.0, 0.0, 0.0,
+      0.0, 0.0, 0.0, 0.0
+    ]
+  },
+  "sim": {
+    "sim_dt_s": 0.002,
+    "decimation": 10,
+    "initial_root_pos_m": [0.0, 0.0, 0.75],
+    "effort_limit": "actuator_range",
+    "head_joints": ["zhead_1_joint", "zhead_2_joint"],
+    "head_kp": 100.0,
+    "head_kd": 10.0,
+    "pelvis_body": "base_link",
+    "left_foot_body": "leg_l6_link",
+    "right_foot_body": "leg_r6_link",
+    "initial_joint_pos_rad": [
+      0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+      0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+      0.0,
+      0.0, 0.0, 0.0, 0.0,
+      0.0, 0.0, 0.0, 0.0
+    ]
+  },
+  "onnx_runtime": {
+    "backend": "cpu",
+    "intra_op_num_threads": 1,
+    "inter_op_num_threads": 1,
+    "providers": ["CPUExecutionProvider"],
+    "allow_spinning": false,
+    "warmup_runs": 0
+  },
+  "controller_adaptation": {
+    "safety": {
+      "max_tracking_error_rad": 2.5,
+      "max_target_rate_rad_s": 25.0
+    },
+    "reference_conditioning": {
+      "joint_vel_scale": 1.0
+    },
+    "sim": {
+      "plant_variant": "roban_s17"
+    },
+    "notes": "Roban S17 HEFT uses arm kp=14.2506 against 37 N m arm torque limits (min kp/tau = 0.3852), requiring >=2.34 rad tracking-error and >=23.4 rad/s target-rate headroom for full torque authority (2.5 rad / 25.0 rad/s). Runs on 500 Hz MuJoCo RobanPhysicsPlant ('roban_s17')."
+  }
+}

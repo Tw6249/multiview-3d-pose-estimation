@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "source": "vision work package 2026-11-12 (重构方案 §1.3: Perception Worker + Retargeting Worker in one process). New file. Every value is an engineering choice of this package or names another config as its source; none was tuned on acceptance metrics.",
+  "notes": "Parameters of g1_teleop/runtime/vision_process.py (VisionProcess) and g1_teleop/tools/run_vision.py. Perception thresholds live in configs/perception_2d.json / perception_3d.json and retargeting thresholds in configs/retarget_keypoint_ik.json; this file never overrides a threshold. Times in seconds unless a key says ms.",
+  "retargeter": "gmr",
+  "retargeter_notes": "Retargeter whose references are PUBLISHED: 'gmr' (retargeting/gmr_backend.py GmrRetargeter, route 4A, the default of 重构方案 §4.2; its own configs retarget_gmr.json + gmr_ik/), 'gmr_mhe' (Route 1 opt-in: retargeting/gmr_mhe.py GmrMheRetargeter with 3x3 anisotropic 2-view leg MHE, Pelvis 6D MHE, bent-triangle knee target & unobserved-yaw foot leveling; simulation-validated only), or 'keypoint_ik' (retargeting/keypoint_ik.py, port of the old S45c, comparison baseline). If 'gmr' / 'gmr_mhe' cannot be imported or constructed the process raises RetargeterUnavailable with the reason; it never falls back to keypoint_ik silently. The CLI --retargeter overrides it; the name used is written into every log and summary.",
+  "compare_retargeters": [],
+  "compare_retargeters_notes": "Further retargeters fed the SAME Skeleton3D stream (perception runs once), stepped after the publish (outside the in-path timing), logged per frame (status, q36) but never published; e.g. ['keypoint_ik'] next to 'gmr' for an A/B that isolates retargeting. CLI --compare-retargeter.",
+  "smpl_stream": {
+    "enabled": false,
+    "smpl_only": false,
+    "retargeter": "smpl_ik",
+    "output_shape_mode": null,
+    "bus_name": null,
+    "notes": "NEW 2026-11-20 (v2 profiles & smpl_only added 2026-11-22/23). Optional PUBLISHED stream for SONIC encoder_mode 'smpl': 'smpl_ik' (baseline) or 'smpl_ik_v2' (3x3 anisotropic 2-view legs + Pelvis 6D MHE) with output_shape_mode 'fitted_beta' (Route 3 steady-state smooth with SONIC v1.1 0.18 s) or 'neutral_beta' (Route 2 low-latency with SONIC lowlat 0.06 s). When smpl_only is false (default), stepped after the main GMR publish so the GMR stream is never delayed. When smpl_only is true (--smpl-only, used by Routes 2/3), the GMR retargeter and main robot bus are skipped to save ~4-6 ms/frame and keep 50 Hz headroom. Same status veto; published as SmplReference on bus_name (null = configs/bus.json smpl_bus_name) and logged as smpl_* fields. Off by default. Simulation-validated only."
+  },
+  "backend": "3A",
+  "backend_notes": "3A = perception_3d/backend_ort.py (ONNX Runtime CUDA EP), 3B = perception_3d/backend_trt.py (TensorRT 10.9 EP pose network). Both single-person with guarded re-acquisition; the old multi-person association (S1b) is not ported.",
+  "device": "auto",
+  "detection_policy": "on_loss",
+  "detection_policy_notes": "Passed to the 2D backend constructor (perception_3d/detection_policy.py); same value as configs/perception_2d.json detection_policy.mode.",
+  "filter_mode": null,
+  "filter_mode_notes": "null = configs/perception_3d.json temporal_filter.mode (one_euro). A value selects another FILTER_MODES entry for this process only; filter parameters are never changed here.",
+  "bus": {
+    "name": null,
+    "notes": "null = configs/bus.json default_bus_name (g1_teleop_reference). The CLI --bus NAME|none overrides it."
+  },
+  "validate": true,
+  "validate_notes": "true: the process validates every contract boundary itself (FrameBundle before perception, Keypoints2D and Skeleton3D after it, RobotReference before publishing and the published copy) and times it (stage validate_ms); the perception pipeline's own validate_inputs is then switched off for this process so nothing is validated twice. false: no validation in this process or the pipeline; ShmReferencePublisher.publish still validates (the bus guard cannot be disabled).",
+  "publish_veto": {
+    "degraded_streak_frames": 5,
+    "notes": "The published status is never 'tracking' when the Skeleton3D is LOST or the perception plausibility gate did not accept the frame (gate calibrating or rejected); this is not configurable. degraded_streak_frames: additionally from the N-th consecutive not-OK skeleton (GateResult.consecutive_not_ok >= N, e.g. accepted but core joints under-supported) the status is not 'tracking' either; source 重构方案 §5.3 ('视觉标记连续 5 帧遮挡降级'). It is applied here because RobotReference carries no tracking_state, so wbc_deploy cannot apply the rule itself. null disables only this streak rule. Counted in frames: 5 frames = 100 ms at 50 Hz (167 ms at 30 Hz), kept at 5 frames by operator decision 2026-11-17. A vetoed reference keeps the last published pose with zero velocities (retargeting/interfaces.py: pose of a non-trackable reference = last solution)."
+  },
+  "log": {
+    "progress_every_n": 50,
+    "notes": "Per-frame logs are kept in memory and written at the end of a run as log.npz + summary.json under outputs/g1_teleop/vision/<run>/ (images are never stored)."
+  },
+  "metrics": {
+    "jitter_cutoff_hz": 5.0,
+    "jitter_min_run_frames": 50,
+    "pelvis_jump_m": 0.3,
+    "frame_budget_ms": 20.0,
+    "joint_jump_rad": 0.5,
+    "notes": "Offline analysis only (eval/metrics.py). jitter = rms_above_cutoff (zero-phase Butterworth order 4) per joint group on contiguous runs of published 'tracking' frames of at least jitter_min_run_frames. joint_jump_rad = threshold of the 'frames with a body (non-wrist) joint jump' metric, same definition as tools/jitter_ablation.py (main-thread GMR vs keypoint_ik replay, 2026-11-12), computed per retargeter on consecutive frames where that retargeter's output is 'tracking'. pelvis_jump_m = identity-switch indicator threshold between consecutive valid mid-hip positions (work package brief). frame_budget_ms = one 50 Hz period (default capture/vision cadence; 33.333 at 30 Hz). jitter_min_run_frames 50 = 1 s at 50 Hz. Bone-length outliers use the frame_plausibility length_ratio range of configs/retarget_keypoint_ik.json."
+  },
+  "mamma": {
+    "decode_wh": [
+      1920,
+      1080
+    ],
+    "target": [
+      "A001",
+      1320,
+      1320
+    ],
+    "notes": "decode_wh: size the 3840x2160 MAMMA videos are decoded to (cv2 INTER_AREA). 1920x1080 (scale 1/2) makes the subject as large in pixels as the operator in our rig, for which the pixel thresholds of configs/perception_3d.json (15 px inlier, 10 px trunk reprojection) were set; they are not rescaled here. Measured 2026-11-12: nose-to-lower-ankle extent median 759 px at 4K (perc_2d MAMMA replay, 480 view-frames with confidence >= 0.3) vs 382 px for the live operator projected into calib_rig_bin2 (live_frames_dqzero 8100-11000, 11600 view-frames); ratio 0.50. The 2D network sees the same 256x192 crop at any decode size, so its pixel error scales with the subject size. --scale 1 runs the recorded 4K (thresholds then about 2x stricter in subject units); the old offline MAMMA run decoded 1280x720. target: person to follow, camera and pixel at 4K (= the old local_cpu_offline target 440, 440 at 1280x720, as in tools/replay_mamma_2d.py)."
+  },
+  "mpi3dhp": {
+    "decode_wh": [
+      1024,
+      1024
+    ],
+    "notes": "runtime/source_mpi3dhp.py. decode_wh: size the 2048x2048 videos are decoded to (cv2 INTER_AREA). 1024 (scale 1/2) for the same reason as mamma.decode_wh: the ground-truth head-to-lower-ankle extent of the upright subject is 588-847 px at 2048 in cameras 0, 2, 5, 7 (medians, data/Seq2), i.e. 294-424 px at 1024, against 382 px for the live operator in our rig, for which the pixel thresholds of configs/perception_3d.json were set."
+  },
+  "video": {
+    "tile_wh": [
+      426,
+      240
+    ],
+    "panel_wh": [
+      480,
+      480
+    ],
+    "header_h": 36,
+    "preview_distance_m": 3.0,
+    "preview_elevation_deg": -15.0,
+    "view_azimuth_offset_deg": 150.0,
+    "skeleton_distance_m": 4.0,
+    "min_confidence": 0.3,
+    "jpeg_quality": 85,
+    "live_preview_hz": 10.0,
+    "notes": "live_preview_hz: max update rate of run_vision --live-preview (operator JPEG for the console; rendered on a background thread after the publish, display only, never read back). Composite mp4 per run (local only; MAMMA frames must never be published): 2x2 camera tiles (tile_wh) with the 2D keypoints, the Skeleton3D drawn from a virtual camera, and the retargeting/preview.py kinematic preview of the PUBLISHED reference (panel_wh; MuJoCo offscreen buffer of the G1 model is 640x480, so panels are at most that), frame-synchronised, header 'kinematic reference, not physics'. Both 3D panels look from view_azimuth_offset_deg relative to the median heading, so human and robot are seen from the same side. Tiles are JPEG-encoded in memory during the run (outside the timed stages) and never written except into the mp4."
+  },
+  "bus_check": {
+    "subscriber_python": "outputs/g1_robot/runtime/bin/python",
+    "live_poll_hz": 500.0,
+    "replay_rate_hz": 30.0,
+    "replay_poll_hz": 50.0,
+    "timeout_s": 900.0,
+    "notes": "Cross-runtime check: a subscriber in the robot runtime (repo-relative interpreter path) reads the bus, validates every sample and records each read. live_poll_hz 500 = the low-level control rate; replay_poll_hz 50 = the policy tick of TWIST / TWIST2; replay_rate_hz 30 = the previous 30 Hz vision rate, kept below the 50 Hz poll on purpose so the replay still exercises multi-rate reads and conditioning (the live stream is 50 Hz, equal to the policy tick)."
+  }
+}

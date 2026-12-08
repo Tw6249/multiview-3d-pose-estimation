@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "notes": "Assets of the calib work package (camera_rig/calibration.py, tools/calibrate_rig.py). Active rig files live in assets.json (calib_rig_full / calib_rig_bin2); the 2026-11-10 rig and report backed up on 2026-11-12 recalibration are pinned here for regression tests against calib_session_20261110. listing_sha256 (checked by tests/test_calib_regression.py) = sha256 over every file of the session in sorted order: relative path, size in bytes, and the bytes of each meta.json.",
+  "assets": {
+    "calib_session_20261110": {
+      "path": "data/calib_capture/calib_20261110",
+      "kind": "dir",
+      "check_file": "floor/0000/meta.json",
+      "sha256": "d61fa0941fd6535282b1c2f73e3f1f825aa38ed7d133c138ca57ed7cf523063f",
+      "listing_sha256": "4b60d0ad64219c8fa563f53f98e5ef6e8cf63d329a3c50adebe995419492df7e",
+      "provenance": "2026-11-10 checkerboard calibration session of the 4 Hikrobot MV-CS020-10GC cameras (DB3104127/131/143/150), scripts/hik_calib_capture.py, full resolution 1624x1240 (binning 1), PTP + Action trigger; 158 intrinsics + 68 extrinsics + 3 floor bundles, 1145 files (PNG BGR with red/blue exchanged by the old COLOR_BAYER_RG2BGR conversion, geometry unaffected); board 11x8 inner corners, 45 mm squares, 3 mm thick.",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261110": {
+      "path": "outputs/calibration/backup_20261112_100423/physical_cameras_bin2_812x620.json",
+      "kind": "file",
+      "sha256": "6cfa31a655fadd6a580649de776fd95390d41a6cbccdaa55f4865bede13c1b32",
+      "provenance": "4x Hikrobot MV-CS020-10GC checkerboard BA + floor z=0 calibration from calib_session_20261110, 2x2 binning 812x620 (backed up by tools/calibrate_rig.py on 2026-11-12); the rig live_frames_dqzero / live_frames_passthrough were recorded with",
+      "license": "project data"
+    },
+    "calib_rig_full_20261110": {
+      "path": "outputs/calibration/backup_20261112_100423/physical_cameras.json",
+      "kind": "file",
+      "sha256": "bd4bf30c1343afdc7b086385129958526c6bd7051deef512a8af778f2cc7034a",
+      "provenance": "same 2026-11-10 calibration at full resolution 1624x1240 (backed up on 2026-11-12)",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261112": {
+      "path": "outputs/calibration/physical_cameras_bin2_812x620.json",
+      "kind": "file",
+      "sha256": "731f3f7748dc3e9b77383c0bba09f0db218d527619b108352aa8f52f1cdf45a5",
+      "provenance": "the 2026-11-12 rig (data/calib_capture/20261112), active until 2026-11-16; replaced because cameras 127 and 150 were moved on 2026-11-15 (127 off by ~100 px in the 21:01 / 21:16 live runs). Restore by pointing calib_rig_bin2 in assets.json back at this file.",
+      "license": "project data"
+    },
+    "calib_rig_full_20261112": {
+      "path": "outputs/calibration/physical_cameras.json",
+      "kind": "file",
+      "sha256": "514b981cee826abfb08b90448a2c31240ddc88032e5d95caf3bed26a9cde0956",
+      "provenance": "same 2026-11-12 rig at full resolution 1624x1240 (active until 2026-11-16)",
+      "license": "project data"
+    },
+    "calib_report_20261110": {
+      "path": "outputs/calibration/backup_20261112_100423/calibration_report.json",
+      "kind": "file",
+      "sha256": "57716e8196027acda3c109b97543f6e51329f2a83134efa02a9ff1afc81cb5d8",
+      "provenance": "report of scripts/calibrate_hik_cameras.py --session calib_20261110 --square-mm 45 --board-thickness-mm 3 (2026-11-10T11:36 UTC), backed up on 2026-11-12",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261116": {
+      "path": "outputs/g1_teleop/calibration/calib_20261116/physical_cameras_bin2_812x620.json",
+      "sha256": "cfbebbb44ffe3a1faf75455293e3cf0df41b876526ac9e79daff2d1395f980f5",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620 (principal point convention 'scale', verified false), data/calib_capture/calib_20261116 (tools/calibrate_rig.py, 2026-11-16: robust detector, chain_init robust_all, intrinsics from intrinsics+extrinsics views, floor gate 4.0 mm). Gates: bundle RMSE 0.47-0.64 px, floor max 3.07 mm / median 0.58 mm, 4 cameras see the whole body at the origin. Replaces the 2026-11-12 rig (now calib_rig_bin2_20261112) because cameras 127 and 150 were moved on 2026-11-15 between 21:03 and 21:38 (background shift 127: -21/+53 px, 150: -16 px in 812x620; 131 / 143 < 5 px); NOT yet checked against a live run after that time; superseded 2026-11-16 23:2x by calib_20261116b (camera 127 moved ~0.55 m / 3 deg)",
+      "license": "project data"
+    },
+    "calib_rig_full_20261116": {
+      "path": "outputs/g1_teleop/calibration/calib_20261116/physical_cameras.json",
+      "sha256": "d7602479c8bde7157c364f81fbda8cc7578f31e4ecce66ca66e8e2a916a4f70b",
+      "kind": "file",
+      "provenance": "calib_20261116 at full resolution 1624x1240; superseded by calib_20261116b",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261116b": {
+      "path": "outputs/g1_teleop/calibration/calib_20261116b/physical_cameras_bin2_812x620.json",
+      "sha256": "f7dbec2a859fea6da53a4fa537bfc449a2f97faa5efe332cdb7fd66db5ce5984",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620, data/calib_capture/calib_20261116b (active 2026-11-16..2026-11-29); superseded 2026-11-29 by calib_20261129b after cameras were repositioned",
+      "license": "project data"
+    },
+    "calib_rig_full_20261116b": {
+      "path": "outputs/g1_teleop/calibration/calib_20261116b/physical_cameras.json",
+      "sha256": "83cde8b7ea43a43f0eedb9069928ea80b311c766545f06e4741737bccc522290",
+      "kind": "file",
+      "provenance": "calib_20261116b at full resolution 1624x1240; superseded by calib_20261129b",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261129b": {
+      "path": "outputs/g1_teleop/calibration/calib_20261129b/physical_cameras_bin2_812x620.json",
+      "sha256": "3eb6f6d87dccb4c6989b675fc9fe4a942f7c9e6548ef460168df75baa2d19ccb",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620, data/calib_capture/calib_20261129b (active 2026-11-29..2026-12-02); superseded 2026-12-02 by calib_20261202_clean after cameras were repositioned",
+      "license": "project data"
+    },
+    "calib_rig_full_20261129b": {
+      "path": "outputs/g1_teleop/calibration/calib_20261129b/physical_cameras.json",
+      "sha256": "e2837ef4d45bd5df0baec080350f9ac8716c9607250ec4ee5a130758e62ae5f1",
+      "kind": "file",
+      "provenance": "calib_20261129b at full resolution 1624x1240; superseded by calib_20261202_clean",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261202_clean": {
+      "path": "outputs/g1_teleop/calibration/calib_20261202_clean/physical_cameras_bin2_812x620.json",
+      "sha256": "6aa13072f3db1629dc064bf6616348dbd7dcbcc57260e99a0caca84d2a8d4fbb",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620, filtered clean subset of data/calib_capture/calib_20261202 (active 2026-12-02..2026-12-03); superseded 2026-12-03 by calib_20261203_clean after cameras were repositioned",
+      "license": "project data"
+    },
+    "calib_rig_full_20261202_clean": {
+      "path": "outputs/g1_teleop/calibration/calib_20261202_clean/physical_cameras.json",
+      "sha256": "a3fe8cefffa11747932f2342c55f3739a0458095d38b709b7e7e68e32d1e160d",
+      "kind": "file",
+      "provenance": "calib_20261202_clean at full resolution 1624x1240; superseded by calib_20261203_clean",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261203_clean": {
+      "path": "outputs/g1_teleop/calibration/calib_20261203_clean/physical_cameras_bin2_812x620.json",
+      "sha256": "eca86bffde8948d466182a9e4e7e7cf4d64c3cb4fa65e062cbc397b30a6d2c51",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620, filtered clean subset of data/calib_capture/calib_20261203 (active 2026-12-03..2026-12-04); superseded 2026-12-04 by calib_20261204b after DB3104131 (~21.6 deg) and DB3104127 (~4.1 deg) were repositioned",
+      "license": "project data"
+    },
+    "calib_rig_full_20261203_clean": {
+      "path": "outputs/g1_teleop/calibration/calib_20261203_clean/physical_cameras.json",
+      "sha256": "1cb89da83ee0ee0152cfe5d2fcd6a445595f4fff456a4a7c1d2fdf6983a24868",
+      "kind": "file",
+      "provenance": "calib_20261203_clean at full resolution 1624x1240; superseded by calib_20261204b",
+      "license": "project data"
+    },
+    "calib_rig_bin2_20261204b": {
+      "path": "outputs/g1_teleop/calibration/calib_20261204b/physical_cameras_bin2_812x620.json",
+      "sha256": "ba012fdfb173184d0554ead07d42b13641390ce9f3bfbf5fc2dc659fa96184f3",
+      "kind": "file",
+      "provenance": "4x Hikrobot MV-CS020-10GC (DB3104127/131/143/150) checkerboard BA + floor z=0 calibration, 2x2 binning 812x620, data/calib_capture/calib_20261204b (active 2026-12-04..2026-12-07); superseded 2026-12-07 by calib_20261207 after camera orientations changed (pairwise relative rotation delta 4.6-14.8 deg)",
+      "license": "project data"
+    },
+    "calib_rig_full_20261204b": {
+      "path": "outputs/g1_teleop/calibration/calib_20261204b/physical_cameras.json",
+      "sha256": "1036a775c20e2b90e5eb0e8bc0622e5b16a2d291bbce854466fec90f1c1b3123",
+      "kind": "file",
+      "provenance": "calib_20261204b at full resolution 1624x1240; superseded by calib_20261207",
+      "license": "project data"
+    }
+  }
+}

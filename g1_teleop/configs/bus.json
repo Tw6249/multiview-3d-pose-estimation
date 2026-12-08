@@ -1,0 +1,52 @@
+{
+  "source": "g1_teleop bus work package, 2026-11-11, review fixes 2026-11-12. Design: 重构方案.md §1.1 (single-slot latest-state overwrite), §5.2 (Redis / shared-memory state bus), §5.3 (100 ms reference-timestamp watchdog). Unless a note names another source, values are engineering choices of this package; none was tuned or validated on the robot.",
+  "notes": "Parameters of g1_teleop/bus/shm_seqlock.py (default transport) and g1_teleop/bus/redis_bus.py (optional adapter). Times in seconds. The bus never decides staleness: it stamps t_host_publish_s (host CLOCK_MONOTONIC) and the consumer compares it with its own host_now_s(); the 'consumer' section is a suggestion for wbc_deploy, not something the bus enforces.",
+  "default_bus_name": "g1_teleop_reference",
+  "default_bus_name_notes": "Different from the names used by the frozen g1_imitation pipeline (e.g. g1_ref), so the old A/B baseline and g1_teleop never touch each other's segments. A bus name must match [A-Za-z0-9][A-Za-z0-9_-]{0,127} (no dots: '<name>.lock' and '.<name>.*.init' are reserved for the lock and temporary files).",
+  "smpl_bus_name": "g1_teleop_reference_smpl",
+  "smpl_bus_name_notes": "NEW 2026-11-20. Shared-memory bus name of the SmplReference stream (payload 'smpl', retargeter 'smpl_ik' -> SONIC encoder_mode 'smpl'). A separate name, so a robot process in the default 'g1' mode never sees SMPL samples (it simply has no reference) and both streams can exist side by side. Shared memory only; the UDP bus carries RobotReference only.",
+  "roban_bus_name": "g1_teleop_reference_roban_s17",
+  "roban_bus_name_notes": "Shared-memory bus name of the 21-DoF Roban S17 RobotReference stream (payload 'roban_s17', KeypointIKRetargeter('retarget_keypoint_ik_roban_s17') -> CycloneDDS HeftReference bridge). Separate from G1 29-DoF and SMPL buses.",
+  "shm": {
+    "segment_mode_octal": "600",
+    "read_max_attempts": 64,
+    "read_spin_attempts": 4,
+    "read_retry_sleep_s": 2e-05,
+    "reattach_check_period_s": 0.25,
+    "allow_weakly_ordered_cpu": false,
+    "notes": "Segment /dev/shm/<name> (1360 bytes) and lock /dev/shm/<name>.lock (flock, never unlinked by g1_teleop; its inode is recorded in the segment header). segment_mode_octal 600 = owner read/write only, as multiprocessing.shared_memory and the old g1_imitation R3 buffer used; publisher and subscribers must run as the same user. read_max_attempts bounds latest(): after read_spin_attempts immediate retries each further attempt sleeps read_retry_sleep_s (Linux timer slack makes that about 70 us), so a corrupted or continuously lapped segment raises BusError instead of blocking. Time until BusError with a stuck slot, default values, n=50, on the shared workstation CPU (1-min load 7-8): 2026-11-11 p50 4.3 ms, max 7.6 ms (both runtimes, builder run); 2026-11-12 after the review fixes p50 4.29 ms, max 5.01 ms (Py3.11) and p50 4.29 ms, max 4.87 ms (Py3.10), files outputs/g1_teleop/bus/bus_error_time_py311_20261112T025523_899899.json and bus_error_time_py310_20261112T025548_900026.json. Re-measure with test_bus_shm_concurrency.py::test_time_until_bus_error_when_the_latest_slot_is_stuck (run with -s to print, G1T_RECORD_MEASUREMENTS=1 to keep a run-specific JSON file). With two latch slots a reader only retries when the writer completes two publishes during one read (normally never at 60 Hz). reattach_check_period_s: when no new sample arrived for this long the subscriber stats the path once per period and re-attaches if the name now points to another segment (publisher restarted after the old segment was removed by hand). allow_weakly_ordered_cpu: the seqlock ordering argument holds on x86-64 (total store order) only; on any other CPU (e.g. the aarch64 Jetson inside the G1) CPython issues no memory fences and only the per-slot CRC-32 would reject a torn copy (probability of a miss 2^-32 per torn copy). false = publisher and subscriber refuse to start there (BusError); true = accept the CRC-only guarantee knowingly (a warning is logged). Nothing in g1_teleop has been run on aarch64."
+  },
+  "redis": {
+    "host": "127.0.0.1",
+    "port": 6379,
+    "db": 0,
+    "key_prefix": "g1_teleop:bus",
+    "socket_timeout_s": 0.05,
+    "owner_lease_s": 5.0,
+    "notes": "Optional adapter; redis-py is not installed in either runtime (2026-11-12), so it is untested against a real server (its Lua scripts were never executed). Keys '<key_prefix>:<name>:ref' (frame) and '<key_prefix>:<name>:owner' (single-publisher lease). socket_timeout_s bounds every call so latest() never blocks indefinitely. owner_lease_s: the owner key expires this long after the last publish, so a crashed publisher blocks a restart for at most this long. A publisher silent for longer than the lease (waiting for PTP, loading models, tracking lost) keeps the bus if nobody took the key meanwhile: its next publish re-acquires the lease and writes (counted in info()['n_lease_reacquired'], logged as a warning, because during the gap a second publisher could have started). If another publisher took the key during the gap, the old one raises BusError at its next publish and keeps raising (lost) instead of overwriting or flip-flopping ownership."
+  },
+  "udp": {
+    "default_port": 28765,
+    "roban_udp_port": 28766,
+    "bind_host": "0.0.0.0",
+    "recv_buf_bytes": 65536,
+    "owner_lease_s": 2.0,
+    "time_mode": "clock_mapper",
+    "clock_mapper": {
+      "window_s": 30.0,
+      "block_s": 0.5,
+      "min_span_s": 2.0,
+      "max_negative_residual_s": 0.002,
+      "max_positive_residual_s": 0.25,
+      "step_persist_s": 1.0,
+      "max_drift_ppm": 500.0,
+      "residual_history": 2048
+    },
+    "notes": "NEW 2026-11-17. Opt-in cross-host Wi-Fi / LAN UDP latest-state reference bus (g1_teleop/bus/udp_bus.py, selected via udp://<host>:<port>[/<name>] endpoints; default shared-memory pipeline is untouched). Single 680-byte datagram per RobotReference (below 1500 B MTU: never fragmented), CRC-32 verified, monotonic tx_seq drop of duplicates and out-of-order packets, and subscriber-side competing-publisher conflict lease (owner_lease_s). time_mode='clock_mapper' maps publisher CLOCK_MONOTONIC timestamps onto the subscriber's CLOCK_MONOTONIC via a sliding lower-envelope skew + min-delay estimator clamped to <= t_rx_s, preserving exact inter-frame spacing for RateMatchedReferenceConditioner while keeping excess Wi-Fi delay stalls visible to watchdog.reference_stale_ms. Engineering choices; unverified on real Wi-Fi + onboard hardware."
+  },
+  "consumer": {
+    "suggested_stale_threshold_s": 0.1,
+    "future_tolerance_s": 0.001,
+    "notes": "Consumer-side (wbc_deploy), not enforced by the bus: a reference is fresh only if -future_tolerance_s <= host_now_s() - t_host_publish_s <= suggested_stale_threshold_s (reference_is_fresh in shm_seqlock.py; NaN ages are never fresh). 0.1 s follows 重构方案 §5.3 ('Redis 状态时间戳停滞超过 100ms') and equals watchdog.reference_stale_ms = 100 of g1_imitation/config/g1_real_robot.json, an engineering choice there (its status: 'pre-hardware ... Thresholds are engineering choices, not validated statistics'); the threshold has not been validated on hardware (about 3 vision passes at 30 Hz; 6 frames at 60 Hz). A future timestamp beyond future_tolerance_s means the publisher stamped another clock (e.g. an explicit test time) and is treated as not fresh."
+  }
+}

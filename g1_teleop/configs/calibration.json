@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "notes": "Multi-camera checkerboard calibration (g1_teleop.camera_rig.calibration, tools/calibrate_rig.py, tools/calib_capture.py). Units are in the key names; px = pixels of the captured images. Defaults reproduce the old tool (scripts/calibrate_hik_cameras.py) except the corrected 2x-upscale corner mapping and the documented 0.8 px / 3 mm gates.",
+  "board": {
+    "pattern": [11, 8],
+    "square_mm": 45.0,
+    "thickness_mm": 3.0,
+    "notes": "board of the 2026-11-10 session (Q12-600-45): 11x8 inner corners (one odd, one even count: fixes the 180-degree ambiguity), 45 mm squares, 3 mm thick. The square edge sets the scale of the whole rig: measure it with a ruler for every board."
+  },
+  "detection": {
+    "method": "robust",
+    "fast_check": true,
+    "floor_upscale": true,
+    "workers": 8,
+    "notes": "classic + fast_check + floor_upscale = the old calibration tool. sb_then_classic with fast_check false = the old capture tool's detector (scripts/hik_calib_capture.py); see the work-package report for its result on the 2026-11-10 session before switching. 2026-11-16: method robust (camera_rig/calibration.py detect_corners) = classic + fast_check on the full image, then classic in x2-x4 crops of board-like regions; on calib_20261116 the classic path missed boards that were plainly visible (camera 127: FAST_CHECK false negative; camera 143: ~8 x 5 px squares). fast_check / floor_upscale are ignored by robust; tests/test_calib_regression.py keeps classic."
+  },
+  "intrinsics": {
+    "free_k3": false,
+    "min_views": 8,
+    "phases": ["intrinsics", "extrinsics"],
+    "notes": "phases (NEW 2026-11-16): bundle phases whose views fit the intrinsics; null = all (the old tool). Floor views are far, ~30 deg grazing and fit at ~2 px RMSE; on calib_20261116 they roughly doubled camera 131's intrinsic RMSE (0.30 -> 0.63 px) once the robust detector found 20 more of them. They still enter the bundle adjustment and the floor."
+  },
+  "extrinsics": {
+    "flip_check_max_px": 3.5,
+    "chain_init": "robust_all",
+    "notes": "chain_init (NEW 2026-11-16): robust_all = initial relative camera poses from every shared bundle (medoid rotation, 5 deg inliers); floor_preferred = the old tool (floor bundles only when a pair has any; the library default, kept by tests/test_calib_regression.py). On calib_20261116 floor_preferred initialised 143->131 from one floor bundle; the 150 extrinsics views (mutually consistent to 0.1-0.5 deg) started 4.5-8 px off and were dropped; robust_all kept them (53 -> 4 dropped views). On the 2026-11-10 session robust_all lands 0.28 deg / 15 mm from the old rig, the BA stopping at 200 evaluations in both cases; whether both converge to the same rig was not established (a --ba-converge run exceeded 590 s)."
+  },
+  "bundle_adjustment": {
+    "loss": "huber",
+    "f_scale_px": 1.0,
+    "max_nfev": 200,
+    "notes": "200 = the old tool's limit; on 2026-11-10 the BA stopped there (least_squares status 0, not converged)."
+  },
+  "world": {
+    "definition": "board_corner",
+    "forward_yaw_deg": null,
+    "forward_bundle": null,
+    "floor_bundle": null,
+    "min_forward_displacement_m": 0.2,
+    "notes": "board_corner = old definition (origin = first floor board corner 0 on the floor, +X = board columns). board_centre_forward = 重构方案 §2.2 (origin = floor board centre, +X = operator facing direction from forward_yaw_deg relative to the board columns, counter-clockwise seen from above, or from forward_bundle = a second floor capture with the board slid forward)."
+  },
+  "gates": {
+    "max_camera_bundle_rmse_px": 0.8,
+    "max_floor_z_err_mm": 4.0,
+    "max_mean_view_rmse_px": 1.5,
+    "notes": "first two = old tool (docstring values; its code defaults were 1.5 px and 8 mm), last = 重构方案 §2.2 mean view RMSE. max_floor_z_err_mm 3.0 -> 4.0 on 2026-11-16, operator decision: calib_20261116 (3 floor boards, each seen by 3-4 cameras at ~4 m and ~30 deg grazing) reached 3.07 mm max (median 0.58 mm, the three boards coplanar to 0.23 mm RMS, every other gate passed); four variants did not get below it (fixed 11x11 refinement 5.6 mm, full-image detection first 3.19 mm, BA 1000 evaluations 3.18 mm), so the max is the per-corner noise of this geometry and board size, not a defect of the data. The floor sets z = 0 for pelvis height / foot contact, where the triangulated keypoint error is tens of mm. A larger board for the floor phase would be the way back to 3 mm."
+  },
+  "recapture": {
+    "view_rmse_px": 1.0,
+    "view_rmse_vs_median": 3.0,
+    "min_shared_views": 5,
+    "min_image_coverage": 0.6,
+    "coverage_grid": [8, 6],
+    "max_listed": 15,
+    "notes": "advisory only (not gates): a view is flagged above max(view_rmse_px, view_rmse_vs_median x median view RMSE); camera pairs with fewer shared bundles than min_shared_views are weak links; image coverage = fraction of the coverage_grid cells holding a detected corner."
+  },
+  "binning": {
+    "factor": 2,
+    "principal_point_convention": "scale",
+    "verified": false,
+    "note": "Principal point of the 2x2-binned stream: 'scale' (c / 2) is what the old bin2 file used; 'pixel_centre' ((c + 0.5) / 2 - 0.5) holds if the camera averages 2x2 blocks. No binned image of a known target exists in the repository (2026-11-11), so the camera's behaviour is NOT determined; measure it with tools/calib_capture.py --phase binning_pair, then set the convention and verified = true."
+  },
+  "coverage": {
+    "step_m": 0.05,
+    "margin_px": 10.0,
+    "heights_m": [0.02, 0.9, 1.85],
+    "target_xy_m": [0.0, 0.0]
+  },
+  "capture": {
+    "binning": 1,
+    "fps": 10.0,
+    "exposure_us": {"intrinsics": 10000.0, "extrinsics": 20000.0, "floor": 20000.0, "binning_pair": 20000.0},
+    "min_views": {"intrinsics": 1, "extrinsics": 2, "floor": 2, "binning_pair": 1},
+    "min_interval_s": 0.5,
+    "min_move_px": 15.0,
+    "max_bundles": 400,
+    "max_spread_us": 1000.0,
+    "binning_pair_frames": 5,
+    "bayer_mode": "rggb",
+    "suggested": {"intrinsics": 20, "extrinsics": 16, "floor": 2},
+    "pair_target": {"extrinsics": 4},
+    "ring_pairs": [
+      ["DB3104127", "DB3104131"],
+      ["DB3104131", "DB3104143"],
+      ["DB3104143", "DB3104150"],
+      ["DB3104127", "DB3104150"]
+    ],
+    "still_s": {"intrinsics": 0.5, "extrinsics": 0.5, "floor": 1.0},
+    "notes": "same defaults as scripts/hik_calib_capture.py (exposures as used on 2026-11-10). max_spread_us: device-timestamp spread of a saved bundle (old: < 1 ms). bayer_mode rggb = corrected debayering (the old tool exchanged red and blue; geometry unaffected). suggested: operator guidance only (calib_capture [提示] lines and the console progress), not gates: saved bundles in which each camera sees the board (intrinsics) or bundles (extrinsics, floor); the 2026-11-10/12 sessions had 100-158 / 68-85 / 3-4. pair_target (NEW 2026-11-16): extrinsics bundles seen by exactly two cameras are saved only while that pair has fewer than this many (>= 3 cameras: always eligible); the guidance asks for every camera to have >= 2 pairs at the target (a closed loop). Reason: calib_20261116 saved 25 x 143-150 and 19 x 127-131 bundles, the two groups were linked by one usable bundle and the floor Z gate failed at 590 mm. 8 is an engineering choice, not a measured threshold. exposure_us intrinsics 5000 -> 10000 and still_s intrinsics / extrinsics 0.5 (2026-11-16 evening, operator decision): the room was darker than for calib_20261116 (same exposure and gains, mean image level 22-34 vs 33-46 of 255; camera 127 darkest) and boards were hard to detect; exposure does not change the geometry being calibrated (the live rig runs 6 ms at binning 2 anyway), but a moving board blurs (fx ~1375 px: 0.2 m/s at 1.2 m = ~1.2 px at 5 ms, ~2.3 px at 10 ms, and up to ~4.6 px at the 20 ms extrinsics exposure), so intrinsics and extrinsics bundles now also need a still board (median corner step <= still_px = 1.5 px between 10 Hz frames, i.e. < ~0.15 px blur at 10 ms). Earlier still_s (NEW 2026-11-16): a floor bundle is saved only after the board has been still (median corner step <= 1.5 px between frames, same cameras) for this long; calib_20261116 floor/0006-0009 were saved while the board was carried (tilted 40-87 deg, 0.46-0.79 m above the floor)."
+  }
+}

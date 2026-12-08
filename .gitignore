@@ -11,3 +11,10 @@ docs/*.pdf
 *.log
 *.aux
 *.synctex.gz
+# local-only: private material (notes, weekly reports, slides, raw phone videos) and archived old approaches
+/local/
+# local-only files: personal notes (may hold credentials/tokens) and Claude Code permissions
+note.md
+roban.md
+sub.md
+.claude/settings.local.json

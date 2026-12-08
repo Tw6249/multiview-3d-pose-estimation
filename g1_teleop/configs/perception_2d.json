@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "source": "Ported from g1_imitation/core/s1_vision_tracker.py (RTMW27VisionTracker constructor defaults), g1_imitation/config/pipeline_config.json::s1_vision_tracker and scripts/hik_realtime_stream.py (git 97c45ce + working tree 2026-11-11). Values that differ from the old code are marked in notes.",
+  "notes": {
+    "models": "Asset names (configs/assets.json + configs/assets_perc_2d.json). The perc2d_* models are derived by g1_teleop.perception_3d.backend_ort.ensure_model from the source assets named in derived_from (same graph transformations as the old _ensure_opset12_rtmw_onnx / _ensure_cpu_nms_yolox_onnx) and written to outputs/g1_teleop/perc_2d/models/, never into outputs/local_cpu/.",
+    "runtime.device": "auto = CUDA EP when onnxruntime lists it and the NVIDIA driver answers cuInit, else CPU; cuda = CUDA required (BackendUnavailable otherwise, no silent CPU fallback; the old code fell back silently).",
+    "runtime.pose_model": "auto = fp16 on CUDA, fp32 on CPU (old behaviour). fp16 on CPU is refused.",
+    "runtime.static_batch": "CUDA-graph batch. The old code bound batch 6 for 4 cameras (two padded rows); 4 = one row per camera of the current rig.",
+    "input.bayer_mode": "rggb = correct OpenCV code for PFNC BayerRG8 (red stays red). The old live code used cv2.COLOR_BAYER_RG2BGR, which exchanges red and blue on this sensor; available as legacy_rb_swapped for A/B comparison with old logs only (see perception_3d/debayer.py).",
+    "pose.channel_order": "Channel order fed to RTMW after cropping: bgr = rtmlib and old-code convention (crop as stored, mean/std applied per channel in that order); rgb = channels exchanged first (what the mmpose training preprocessor would feed if it uses bgr_to_rgb=True; not verified here). Measured 2026-11-11 on 117 MAMMA frames with identical crops: diagnostic-DLT body reprojection 10.40 px (rgb) vs 10.52 px (bgr), rgb lower on 68/117 frames, mean body confidence 0.7841 vs 0.7825: no significant difference, bgr kept (port fidelity). Note the old LIVE pipeline effectively fed rgb (its Bayer conversion exchanged R and B).",
+    "pose.crop_expansion": "1.25 for detector boxes AND prior boxes: the old tracker used its constructor default bbox_expansion_factor=1.25 for both modes; pipeline_config track_padding_ratio=1.35 was never read by the code.",
+    "pose.confidence_floor": "A point with raw SimCC score <= floor gets confidence 0 (old rule: raw <= 0). Scores are clipped to [0, 1] (old).",
+    "detector.on_no_detection": "zero_confidence (new): a view where the detector finds nobody and no usable prior box exists gets confidence 0 and no pose pass. default_box = old behaviour (crop the fixed central box legacy_default_box_frac and report whatever the network returns).",
+    "prior": "Crop placement from the prior Skeleton3D: points predicted with the trunk velocity of consecutive priors (old fallback estimate, clipped per axis to max_speed_m_s), padded by anatomical radii (old values), projected WITH distortion (old code used the undistorted P), in-image rule >= 3 points (old). Outlier test CHANGED: old = 3D distance to the median <= 1.05 m, which dropped both ankles and all six foot points whenever the arms were raised (median z 1.18-1.5 m on MAMMA frames 5 and 10, crops cut at the ankles); new = horizontal distance <= outlier_radius_xy_m (old value) and |z - median z| <= outlier_half_height_m (1.6 m: half of a 2.0 m person with raised hands plus margin; hypothesis, not tuned). Points missing in the prior are held from earlier priors for at most hold_max_s (old code held them without limit). Points behind a camera (z < z_min_m) are skipped (old code clamped z to 0.1 m). outlier_rule legacy_3d_radius reproduces the old test (3D radius = outlier_radius_xy_m) for A/B replays.",
+    "detection_policy": "See perception_3d/detection_policy.py. every_frame = old class default, every_n = old live loop (n = 15, same-bundle re-run below the mean-confidence threshold), on_loss = new default. min_view_points and max_prior_age_s are new parameters (hypotheses, not tuned on data).",
+    "detector.reacquire": "New (not in the old code): with an unusable prior, detections are matched to the last usable prior's reprojected box (no extrapolation) if that prior is <= reacquire_max_age_s old; the nearest candidate is accepted if its centre is within reacquire_max_dist_box x the box size, else the view gets confidence 0. 0 disables it (old: largest area x score). Motivation: MAMMA replay frame 53, one-frame trunk loss -> 3 of 4 views switched person and never recovered. Values are hypotheses (1 s at the 2.5 m/s speed clip is 2.5 m).",
+    "trt": "3B (perception_3d/backend_trt.py): ONNX Runtime TensorRT EP with the TensorRT 10.9 libraries of asset trt10_libs (loaded beside the vision runtime, which is not modified). The engine is built from the fp32 static-reshape graph; precision fp16 = TensorRT fp16 kernels everywhere (the SimCC-head-in-fp32 mixed precision of 重构方案 §3.2 is NOT implemented: ORT's TensorRT EP has no per-layer precision control). Accepted on measurement 2026-11-12: on 216 MAMMA person keypoints (8 crops) vs the fp32 CPU reference, median 0.0 / p90 0.5 / max 1.5 crop px, |d conf| median 0.0006 (the 3A fp16 thresholds: median <= 1, p90 <= 3, conf <= 0.02). Static batch 4 = runtime.static_batch. Engines are cached under outputs/<cache_dir>/<onnx sha256[:12]>_trt<version>_sm<cc>_<precision>_b<batch>_o<level>/: an engine is reused only for the same model bytes, TensorRT version, GPU architecture, precision, batch and optimisation level. First build about 3 min (fp16) / 35 s (fp32)."
+  },
+  "models": {
+    "pose_fp16": "perc2d_rtmw_m_fp16_static_reshape",
+    "pose_fp32": "perc2d_rtmw_m_fp32_static_reshape",
+    "detector": "perc2d_yolox_tiny_prenms"
+  },
+  "runtime": {
+    "device": "auto",
+    "pose_model": "auto",
+    "cuda_graph": true,
+    "static_batch": 4,
+    "cudnn_conv_algo_search": "HEURISTIC",
+    "cpu_intra_op_threads": 0,
+    "warmup_runs": 10
+  },
+  "input": {
+    "bayer_mode": "rggb"
+  },
+  "pose": {
+    "input_wh": [
+      192,
+      256
+    ],
+    "num_model_keypoints": 133,
+    "simcc_split_ratio": 2.0,
+    "mean": [
+      123.675,
+      116.28,
+      103.53
+    ],
+    "std": [
+      58.395,
+      57.12,
+      57.375
+    ],
+    "channel_order": "bgr",
+    "crop_expansion": 1.25,
+    "min_crop_size_px": 16.0,
+    "confidence_floor": 0.0,
+    "image_border_margin_px": 0.0
+  },
+  "detector": {
+    "input_wh": [
+      416,
+      416
+    ],
+    "pad_value": 114,
+    "person_class": 0,
+    "score_threshold": 0.3,
+    "nms_iou_threshold": 0.65,
+    "max_candidates": 200,
+    "reacquire_max_age_s": 1.0,
+    "reacquire_max_dist_box": 1.0,
+    "on_no_detection": "zero_confidence",
+    "legacy_default_box_frac": [
+      0.25,
+      0.1,
+      0.75,
+      0.9
+    ]
+  },
+  "prior": {
+    "radii_m": {
+      "default": 0.05,
+      "nose": 0.11,
+      "left_eye": 0.11,
+      "right_eye": 0.11,
+      "left_ear": 0.16,
+      "right_ear": 0.16,
+      "left_shoulder": 0.16,
+      "right_shoulder": 0.16,
+      "left_hip": 0.16,
+      "right_hip": 0.16,
+      "left_elbow": 0.08,
+      "right_elbow": 0.08,
+      "left_knee": 0.08,
+      "right_knee": 0.08
+    },
+    "outlier_radius_xy_m": 1.05,
+    "outlier_half_height_m": 1.6,
+    "outlier_rule": "xy_and_height",
+    "min_points_for_outlier_test": 5,
+    "min_box_size_px": 16.0,
+    "z_min_m": 0.1,
+    "velocity": "trunk_difference",
+    "max_speed_m_s": 2.5,
+    "hold_max_s": 0.5
+  },
+  "detection_policy": {
+    "mode": "on_loss",
+    "every_n": 15,
+    "min_valid_prior_points": 14,
+    "max_prior_age_s": 0.5,
+    "min_in_image_points": 3,
+    "view_point_confidence": 0.3,
+    "min_view_points": 6,
+    "min_mean_confidence": 0.45,
+    "retry_same_frame": null
+  },
+  "trt": {
+    "libs_asset": "trt10_libs",
+    "pose_model": "pose_fp32",
+    "precision": "fp16",
+    "builder_optimization_level": 3,
+    "cuda_graph": false,
+    "cache_dir": "perc_2d/trt_cache"
+  }
+}

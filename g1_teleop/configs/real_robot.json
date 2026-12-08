@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "name": "real_robot",
+  "status": "Deployment configuration for Unitree G1 EDU over unitree_sdk2py / CycloneDDS. Network profiles and hardware limits match the 2026-11-11 probe/live runs; g1_teleop robot runner was newly ported and awaits hardware verification.",
+  "robot_binding": {
+    "robot_model": "Unitree G1 EDU 29-DoF",
+    "serial_number": "<机身序列号>",
+    "mode_machine_expected": 5,
+    "mode_pr": 0,
+    "firmware_version": [
+      0,
+      0
+    ],
+    "independent_stop": "龙门架悬挂保护 + 现场人工值守机身电源开关",
+    "notes": "mode_machine_expected = 5 verified by outputs/g1_robot/real_robot_probe.json (2026-11-13). Update serial_number and firmware_version via python -m g1_teleop.tools.robot_probe --write-binding."
+  },
+  "dds": {
+    "topics": {
+      "lowstate": "rt/lowstate",
+      "lowcmd": "rt/lowcmd"
+    },
+    "motion_switcher": {
+      "high_level_mode_name": "ai",
+      "timeout_s": 5.0
+    },
+    "lowstate_hz_expected": 1000.0,
+    "targets": {
+      "robot": {
+        "domain_id": 0,
+        "interface": "enp131s0",
+        "address": "192.168.123.99",
+        "robot_ip": "192.168.123.161",
+        "verify_network": true,
+        "notes": "Real G1 GbE NIC (dual-IP or dedicated static 192.168.123.99/24 via scripts/setup_g1_robot_network.sh). Camera 10GbE NIC enp130s0f1 is never used for DDS."
+      },
+      "sim": {
+        "domain_id": 1,
+        "interface": "lo",
+        "address": "127.0.0.1",
+        "robot_ip": "127.0.0.1",
+        "verify_network": false,
+        "notes": "Local unitree_mujoco DDS simulator loopback profile (Domain ID 1 on lo)."
+      },
+      "onboard": {
+        "domain_id": 0,
+        "interface": "eth0",
+        "address": null,
+        "robot_ip": "192.168.123.161",
+        "verify_network": true,
+        "cpu_affinity": null,
+        "notes": "NEW 2026-11-17. Onboard compute inside Unitree G1 EDU (e.g. Jetson Orin NX over internal GbE eth0; override with --iface if named differently). Workstation Lion Cove cpu_affinity is not applied on onboard targets unless --cpu-affinity is passed. Unverified on onboard hardware."
+      }
+    }
+  },
+  "runner": {
+    "default_policy": "sonic",
+    "default_preview_s": 0.25,
+    "default_policy_backend": "tensorrt",
+    "default_control": "policy",
+    "default_bus": null,
+    "min_probe_frames": 100,
+    "wait_state_timeout_s": 10.0,
+    "stats_dir": "outputs/g1_robot",
+    "notes": "default_bus null resolves to configs/bus.json default_bus_name (g1_teleop_reference). 2026-11-17: the main line is SONIC (was twist2); default_preview_s / default_policy_backend apply only when --policy is omitted and the default policy is SONIC (an explicit --preview-s / --policy-backend wins). tensorrt needs the GPU robot runtime (outputs/g1_robot/runtime_gpu) and fails closed elsewhere. TWIST2 / TWIST remain selectable with --policy for offline comparison.",
+    "wifi_session": {
+      "ssh_host": "unitree@192.168.50.103",
+      "onboard_ip": "192.168.50.103",
+      "remote_dir": "~/g1_teleop_onboard",
+      "remote_python": ".venv/bin/python",
+      "iface": "enP8p1s0",
+      "udp_port": 28765,
+      "ssh_alive_interval_s": 2,
+      "ssh_alive_count": 5,
+      "notes": "NEW 2026-11-18, used by g1ctl go --link wifi (scripts/g1_launcher.py). The controller runs on the G1 onboard computer (target onboard, DDS on iface); only the vision reference crosses the Wi-Fi network as UDP (workstation run_vision --bus udp://onboard_ip:udp_port, onboard run_robot --bus udp://0.0.0.0:udp_port). The workstation reaches the onboard computer over SSH with a key (BatchMode, never a password; set up once with ssh-copy-id) and copies g1_teleop/ to remote_dir before each session. Values from the 2026-11-17 onboard bring-up (deployment copy ~/g1_teleop_onboard with its own .venv and TensorRT engine cache). ssh_alive_*: when the operator link is silent for interval x count seconds ssh exits and the onboard controller receives SIGHUP, which latches DAMPING (the operator can no longer stop it from here). Powered onboard runs have not been made yet."
+    },
+    "timing_log": {
+      "spike_policy_ms": 10.0,
+      "spike_policy_late_ms": 5.0,
+      "spike_cycle_dev_ms": 5.0,
+      "spike_state_age_ms": 10.0,
+      "spike_gc_ms": 5.0,
+      "max_spike_events": 1000,
+      "notes": "NEW 2026-11-17. Logging only, never changes control. A 'timing spike' event (stats timing_spikes, with host time, phase and value) is recorded when policy inference > spike_policy_ms (half the 20 ms policy period), a policy tick starts > spike_policy_late_ms after its schedule, the 500 Hz command cycle starts > spike_cycle_dev_ms late (2.5 command periods), the LowState used is older than spike_state_age_ms, or one Python garbage collection takes > spike_gc_ms. Engineering choices for diagnosis (simulation: in-loop delay hurts from 15-20 ms), not safety thresholds; the watchdogs in wbc_controller.json stay the only safety limits. At most max_spike_events are kept (the count of dropped ones is reported)."
+    }
+  }
+}

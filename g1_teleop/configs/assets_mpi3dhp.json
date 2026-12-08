@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "notes": "Assets of runtime/source_mpi3dhp.py (MPI-INF-3DHP sequences used as single-person test data with 3D ground truth).",
+  "assets": {
+    "mpi3dhp_seq2": {
+      "path": "data/Seq2",
+      "kind": "dir",
+      "check_file": "camera.calibration",
+      "sha256": "e8a748430dfa2ff7aa45197f8bdfc75f089def9056f62e777dc1ead5415f3073",
+      "provenance": "MPI-INF-3DHP training sequence 'Seq2' of one subject (subject id not recorded in the folder; placed by the user 2026-11-12): camera.calibration (14 cameras), annot.mat (6081 frames, 28 joints, 2D + 3D ground truth from markerless mocap), imageSequence/video_{0,2,5,7}.avi (2048x2048, 25 Hz, h264). One person: standing 0-10 s, floor activities ~15-60 s, sports incl. jumps 60-120 s, seated 120-170 s, upright miscellaneous 170-243 s (from the ground-truth pelvis height).",
+      "license": "MPI-INF-3DHP: non-commercial research only, NOT redistributable (no frames or videos of it may be published)"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "notes": "Work package 'yahmp' manifest fragment (merged by g1_teleop.assets). Shallow-cloned 2026-11-14 into outputs/third_party/yahmp from hucebot/yahmp (synced with upstream fabio-amadio/yahmp@7953a1f4, Apache-2.0).",
+  "assets": {
+    "yahmp_g1_onnx": {
+      "path": "outputs/third_party/yahmp/assets/models/g1_yahmp.onnx",
+      "sha256": "59f02e2aa6408a006f6af672b78b71858f32c234756e3fb47a98c1e1a77861f6",
+      "kind": "file",
+      "provenance": "hucebot/yahmp (fabio-amadio/yahmp)@7953a1f4 assets/models/g1_yahmp.onnx; 29-DoF residual_joint_position policy, 1727-d observation (64 command + 93 proprio + 10x157 history)",
+      "license": "Apache-2.0"
+    }
+  }
+}

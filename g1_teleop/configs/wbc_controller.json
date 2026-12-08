@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "name": "wbc_controller",
+  "status": "Validated in simulation and partially exercised on hardware by the OLD package only: g1_imitation R5 (g1_imitation/core/r5_g1_lowlevel.py + config/g1_real_robot.json) ran against the in-process MuJoCo bench and the DDS simulator, and on the real G1 on 2026-11-11 in dry_run, zero_gain (200 s), hang with pd_reference (72 s TRACK) and one hang engage of SONIC (negative result: 3.8 Hz self-oscillation); the ground stage never ran on hardware. THIS port (g1_teleop.wbc_deploy.controller) has only run in unit tests with fake policies and synthetic RobotState sequences: not on hardware, not on a physics bench. Thresholds are engineering choices, not validated statistics.",
+  "source": "Parameters copied from g1_imitation/config/g1_real_robot.json (git 97c45ce + working tree 2026-11-11) except robot_binding and dds (they stay with the deployment / transport package), and reference_conditioning.q_ema_tau_s / per_control.policy.q_ema_tau_s (updated 2026-11-13 from SONIC's 0.20 s to TWIST's 0.06 s; see reference_conditioning.notes). joint_limits_rad and torque_limits_nm are not duplicated here: the controller takes them from the robot spec configs/robot_g1_29dof.json, which copied the identical values from the same file (g1_teleop/tests/test_wbc_core_config.py compares them). Sections marked NEW have no g1_imitation source.",
+  "robot_spec": "robot_g1_29dof",
+  "rates": {
+    "command_hz": 500,
+    "policy_hz": 50,
+    "policy_intra_op_threads": 2,
+    "cpu_affinity": [
+      2,
+      4,
+      6,
+      7
+    ],
+    "notes": "Runner parameters (copied unchanged). CPUs 0..7 are Lion Cove P-cores (6.8-6.9 GHz), 8..23 are Skymont E-cores, and CPU5 carries Hikrobot 10GbE RSS IRQ 184; pinning Process 2 to clean P-cores [2, 4, 6, 7] isolates 500 Hz DDS from both E-core wakeup and camera NAPI bursts. Machine specific: re-check on another host."
+  },
+  "watchdog": {
+    "lowstate_stale_ms": 20.0,
+    "reference_stale_ms": 100.0,
+    "policy_target_stale_ms": 60.0,
+    "reference_max_future_ms": 5.0,
+    "lowstate_max_future_ms": 50.0,
+    "stall_hold_ms": 80.0,
+    "stall_hold_notes": "NEW 2026-11-17. Before: a LowState older than lowstate_stale_ms (or a policy target older than policy_target_stale_ms) latched DAMPING at once; on the real robot (outputs/g1_robot/single_ground_20261117_034507) one 20.8 ms Python garbage collection froze every thread of the robot process, the LowState was 23.4 ms old on the next tick, DAMPING latched and the standing robot (tilt 1.7 deg) collapsed into the strap within 0.5 s. Now such a stall first repeats the last command unchanged (same q target and gains, i.e. what the motor drivers do anyway without a new LowCmd; no new motion from stale data) for at most stall_hold_ms; a robot that was following then blends back to the stance (UNCLUTCH) and the operator re-engages with e; a stall longer than that still latches DAMPING (blind for > lowstate_stale_ms + stall_hold_ms = 100 ms: a real link loss or a hung process). 80 ms is an engineering choice (4 policy periods; the robot needed ~0.5 s to fall after damping), not validated in simulation or on hardware. 0 restores the old immediate DAMPING.",
+    "notes": "Copied: reference_stale_ms covers ~3 vision passes at 30 Hz; a stale reference is not damping: it goes through the loss fallback (hold, then stance) while the policy keeps balancing. Stale LowState or policy output latches damping. NEW reference_max_future_ms: a reference whose host publish time lies more than this after the policy tick time is invalid (two clocks mixed up, e.g. capture time used as host time); a few ms of negative age are normal because the runner reads the bus after taking t_s; consequence: the loss fallback, never damping. Engineering choice, not measured. NEW lowstate_max_future_ms: a LowState whose receive stamp t_rx_s lies more than this after the command tick time is not fresh: WAIT_STATE keeps waiting (sends nothing, logs it once), later phases latch DAMPING 'lowstate_clock_invalid'. Without it a frozen LowState stamped by another clock (wall clock, simulation time) looked fresh forever and the lowstate_stale_ms watchdog never fired. Engineering choice: a negative age only comes from the thread being delayed between taking t_s and reading the state, and the consequence here is DAMPING, so the margin is wide: about 3x the largest scheduling hiccup recorded on this host on 2026-11-11 (outputs/g1_robot/real_zero_gain_stats.json: 500 Hz cycle deviation max 16.8 ms, LowState age max 15.7 ms; the most negative age was not recorded). A clock ahead by less than this delays the detection of a frozen LowState by at most this much."
+  },
+  "startup": {
+    "state_wait_s": 2.0,
+    "ramp_to_stance_s": 3.0,
+    "gain_ramp_s": 0.8,
+    "max_ramp_joint_speed_rad_s": 0.5,
+    "arm_adducted_threshold_rad": 0.3,
+    "arm_clearance_roll_rad": 0.45,
+    "hip_adducted_threshold_rad": 0.15,
+    "arm_yaw_twisted_threshold_rad": 0.6,
+    "arm_pitch_forward_clear_rad": -0.2,
+    "ramp_stage1_min_s": 0.8,
+    "max_initial_stance_deviation_rad": 1.5,
+    "max_initial_stance_deviation_rad_per_joint": {
+      "left_wrist_roll_joint": 2.05,
+      "right_wrist_roll_joint": 2.05,
+      "left_wrist_pitch_joint": 1.7,
+      "right_wrist_pitch_joint": 1.7,
+      "left_wrist_yaw_joint": 1.7,
+      "right_wrist_yaw_joint": 1.7, "left_shoulder_yaw_joint": 2.7, "right_shoulder_yaw_joint": 2.7,
+      "notes": "2026-11-18 (operator decision): shoulder yaw joints may also start anywhere within their mechanical range (+-2.618 rad, stance 0; +0.08 rad for encoder readings past the limit) so the RAMP turns a twisted upper arm back automatically. Reason: after limp the unpowered upper arm is easily turned past 1.5 rad (real 2026-11-18 04:18: right shoulder yaw 1.69 rad refused the ground start although the ramp path had no collision violation). The RAMP path is still verified by check_ramp_self_collision and bounded by max_ramp_joint_speed_rad_s; unlike a wrist, shoulder yaw swings the whole forearm, so the collision check is what keeps it off the trunk and thighs. Previous rule: NEW 2026-11-16 (operator decision): wrist joints may start anywhere within their mechanical range (roll +-1.9722, pitch/yaw +-1.6144 rad, stance 0; +~0.08 rad for encoder readings slightly past the limit) so the RAMP homes them automatically. Reason: a wrist turn only spins the hand about the forearm and cannot sweep the arm through the trunk; the RAMP path is still verified by the self-collision check (check_ramp_self_collision) and bounded by max_ramp_joint_speed_rad_s; wrist motors are 25 N m (roll) / 5 N m (pitch, yaw). Real gantry 2026-11-16 04:11 / 04:13: startup refused only for wrist roll 1.55-1.97 rad and shoulder yaw 1.70 rad. Every other joint keeps max_initial_stance_deviation_rad."
+    },
+    "max_initial_speed_rad_s": 1.0,
+    "check_ramp_self_collision": true,
+    "self_collision_mjcf_asset": "g1_mjcf_sonic_scene43",
+    "max_initial_penetration_m": 0.02,
+    "max_ramp_new_penetration_m": 0.003,
+    "max_ramp_worsening_m": 0.001,
+    "ramp_gain_scale": 1.0,
+    "open_loop_waist_kp_min": 80.0,
+    "open_loop_waist_kd_min": 4.0,
+    "notes": "Copied: two-stage cosine RAMP (stage 1 abducts adducted arms/hips away from the trunk, stage 2 moves all 29 joints to stance with cosine zero-endpoint velocity and velocity-bounded duration) + cosine gain soft-start over gain_ramp_s + pre-power pose/speed/self-collision gate. open_loop_waist_kp_min prevents waist gravity buckling during the open-loop RAMP (g1_teleop/reports/2026-11-11-g1-realtime-bringup-acceptance.md: the upper-body gravity stiffness m g h ~ 30.9 N m/rad exceeds SONIC kp[14] = 28.5, the waist pitch hit its +0.52 rad stop on the gantry; with the kp floor 80 the waist error at the end of the gantry RAMP was 0.056 rad). arm_yaw_twisted_threshold_rad, arm_pitch_forward_clear_rad and ramp_stage1_min_s were hard-coded in g1_imitation build_ramp_plan (same values). self_collision_mjcf_asset is the manifest name of the MJCF the old checker used (official SONIC G1 scene, hands removed)."
+  },
+  "engage": {
+    "clutch_s": 2.0,
+    "require_reference_status": [
+      "tracking"
+    ],
+    "yaw_alignment": "at_engage",
+    "notes": "Copied. The 2 s cosine CLUTCH is also the 重构方案 §5.3 '2 秒渐入窗口'; it starts only after the pose_alignment gate passed. The yaw offset (robot IMU heading - reference heading) is fixed once at engage; IMU yaw drift and the robot's world position are not observed."
+  },
+  "pose_alignment": {
+    "enabled": true,
+    "max_abs_dev_rad": 0.25,
+    "hold_s": 1.0,
+    "group_max_abs_dev_rad": {
+      "left_leg": 0.35,
+      "right_leg": 0.35,
+      "left_arm": 0.5,
+      "right_arm": 0.5
+    },
+    "joint_max_abs_dev_rad": {
+      "left_hip_yaw_joint": 0.55,
+      "right_hip_yaw_joint": 0.55,
+      "left_shoulder_yaw_joint": 0.95,
+      "right_shoulder_yaw_joint": 0.95
+    },
+    "exclude_groups": [
+      "left_wrist",
+      "right_wrist"
+    ],
+    "exclude_joints": [],
+    "max_update_gap_s": 0.1,
+    "source": "NEW. 重构方案.md §5.3 POSE_ALIGNMENT updated 2026-11-13 from offline feasibility and live standing measurements (tools/alignment_feasibility.py, reports/2026-11-13-walking-tracking-improvements.md): waist 0.25 rad; sagittal/coronal balance leg joints 0.35 rad; hip yaw 0.55 rad (natural human standing shoe toe-out ~20-25 deg on G1's 0-DoF ankle yaw); shoulder pitch/roll & elbow 0.50 rad; shoulder yaw 0.95 rad (relaxed human palms-to-thighs medial elbow crease ~45 deg vs G1 q=0 forward forearm); 6 wrist joints excluded (unobserved with position-only hands and unused by 23-DoF TWIST); 1.0 s continuous hold before the 2.0 s cosine CLUTCH.",
+    "notes": "Evaluated per 50 Hz policy tick in STANCE on the conditioned reference joints vs the measured joints. Groups = robot spec groups (left_leg, right_leg, waist, left_arm, right_arm, left_wrist, right_wrist); a joint override wins over a group override, which wins over max_abs_dev_rad. max_update_gap_s (engineering choice: 5 missed policy ticks) restarts the hold when updates stop. With the previous SONIC stance (knee 0.669, elbow 0.6) and uniform 0.25 rad over all 29 joints, pass_fraction was 0.0 % across all recorded streams. Feasibility on the recorded references: python -m g1_teleop.tools.alignment_feasibility (results in outputs/g1_teleop/wbc_core/)."
+  },
+  "pose_alignment_smpl": {
+    "enabled": true,
+    "max_bone_angle_rad": 0.35,
+    "hold_s": 1.0,
+    "group_max_bone_angle_rad": {
+      "spine": 0.25,
+      "feet": 0.55,
+      "collars": 0.5,
+      "arms": 0.5
+    },
+    "bone_max_angle_rad": {},
+    "exclude_groups": [
+      "hands"
+    ],
+    "exclude_bones": [],
+    "max_update_gap_s": 0.1,
+    "source": "NEW 2026-11-20 (SMPL reference kind of G1Controller, wbc_deploy/smpl_reference.py). Engineering choice by analogy with pose_alignment, not tuned on any acceptance metric: spine 0.25 rad (= waist), legs 0.35 rad (= leg joints), feet 0.55 rad (= hip yaw: natural toe-out of 20-25 deg), collars / shoulders / arms 0.5 rad (= arm joints), hand bones excluded (wrist -> middle finger: not observed by COCO keypoints, like the excluded wrist joints). Same hold_s / max_update_gap_s as pose_alignment.",
+    "notes": "Used instead of pose_alignment when the policy runs SONIC encoder_mode 'smpl'. Condition: every included SMPL bone (named after its child joint, e.g. 'left_knee' = thigh) points within its threshold (rad: angle between unit bone directions in the SMPL root-local frame) of the same bone of the neutral SMPL stance, held hold_s. Groups: legs (hips, thighs, shanks), feet, spine (spine1-3, neck, head), collars (collars, shoulders), arms (upper arms, forearms), hands. A joint-space comparison with the measured robot is impossible: an SMPL reference has no G1 joint angles."
+  },
+  "reference_conditioning": {
+    "mode": "rate_match",
+    "q_ema_tau_s": 0.045,
+    "delay_s": 0.15,
+    "reset_gap_s": 0.25,
+    "apply_to_controls": [
+      "policy",
+      "pd_reference"
+    ],
+    "per_control": {
+      "policy": {
+        "mode": "rate_match",
+        "delay_s": 0.04,
+        "q_ema_tau_s": 0.045
+      },
+      "pd_reference": {
+        "mode": "off"
+      }
+    },
+    "presets": {
+      "steady": {
+        "policy": {
+          "mode": "smooth_lag",
+          "delay_s": 0.5,
+          "q_ema_tau_s": 0.0,
+          "smooth_sigma_s": 0.12,
+          "bridge_max_gap_s": 0.5,
+          "deadband": {
+            "body": 0.035,
+            "root_pos_m": 0.02,
+            "root_rot_rad": 0.035
+          }
+        },
+        "loss_fallback_natural": {
+          "recover_blend_s": 1.5,
+          "recover_min_s": 1.5
+        },
+        "note": "NEW 2026-11-20, OFF by default (run_robot --ref-preset steady; g1ctl ctrl --steady). Trades 0.5 s of extra human-to-robot delay for a steadier robot: hysteresis deadband (joints 2 deg, root 2 cm / 2 deg: no output motion below it, constant offset of that size above it) -> delayed zero-phase smoothing (Gaussian sigma 0.12 s, -3 dB at 1.1 Hz) with reference gaps <= 0.5 s bridged by interpolation -> 1.5 s blend back after a longer loss. Robot (g1) reference kind only: the deadband unit is rad. SIMULATION result (reports/2026-11-20-reference-smoothing-deadband.md): with the human standing, leg / waist 1-5 Hz motion p95 about halves; steps and falls are unchanged. Not run on the robot."
+      }
+    },
+    "velocity": {
+      "source": "reference",
+      "window_s": 0.1667,
+      "reset_gap_s": 0.15,
+      "note": "Updated 2026-11-13: 'reference' (default) reads Process 1 velocities differentiated against exact camera capture timestamps and EMA-filtered before publishing to the bus, never differentiating bus polls in Process 2 (avoids step-and-hold aliasing when Process 1 is 30 Hz and Process 2 polls at 50 Hz). 'conditioned' (explicit opt-in) computes a secant over window_s on Process 2's conditioned pose."
+    },
+    "notes": "Reference pose conditioning at the 50 Hz policy tick, before the loss fallback and the policy / PD (wbc_deploy/reference_guard.py). Updated 2026-11-14 for default 30 Hz perception/retargeting -> 50 Hz policy tick: policy uses 'rate_match' (delay_s=0.040 s causal linear/SLERP interpolation between arrived 30 Hz keyframes followed by q_ema_tau_s=0.045 s EMA), eliminating 30 Hz -> 50 Hz zero-order-hold staircase beats into TWIST2's 10-step history without increasing lag. Against the prior ZOH EMA 0.06 baseline on the 10-sequence MuJoCo TWIST2 benchmark: path-mode survival rises 6/10 -> 8/10 (walk_w1 and seq2_sp stop falling; walk_w3 and walk_cont_140s still fall), walk_w4 net displacement rises 0.591 -> 0.666 m while >5 Hz shake95 drops 0.594 -> 0.424 deg, and controller-mode walk_w0 tilt95 drops 9.2 -> 6.2 deg and shake95 drops 1.167 -> 1.017 deg. Simulation evidence only; top-level delay_s=0.15 remains the default when overriding mode='fixed_lag'."
+  },
+  "loss_fallback": {
+    "mode": "natural",
+    "hold_s": 0.5,
+    "return_to_stance_s": 1.5,
+    "recover_blend_s": 0.3,
+    "natural": {
+      "return_s": 2.0,
+      "settle_rate_rad_s": 8.0,
+      "recover_blend_s": 0.5,
+      "recover_min_s": 0.5,
+      "recover_rate_rad_s": 2.0,
+      "coast_s": 0.0,
+      "recover_note": "2026-11-12 (second pass), options kept OFF after measurement. Recovery duration = clip(divergence / recover_rate_rad_s, recover_min_s, recover_blend_s); recover_min_s = recover_blend_s means the fixed 0.5 s blend. Tried recover_min_s 0.1 / rate 2.0 rad/s because with the fixed blend the controller is 'recovering' during 14-27 % of all ticks although the vision frame is valid: the reference then followed better (tracking share +6-7 points, lag on MAMMA 180 -> 160 ms) but the physics shook more in three replays x three start offsets (recovering windows 0.40 -> 0.45, 0.21 -> 0.25, 0.30 -> 0.52 deg; windows above 1 deg appeared on MAMMA and Seq2 upright). NEGATIVE RESULT: a faster rejoin is a faster reference. coast_s (constant-velocity continuation before the deceleration; 0 = off): 0.15 / 0.30 s changed the fed-vs-published RMSE on MAMMA from 9.9 to 9.8 / 11.2 deg, no gain worth extrapolating stale data (AGENTS.md).",
+      "note": "NEW 2026-11-12 (main thread; wbc_deploy/reference_guard.LossFallback mode 'natural'). No freeze: from the moment of loss the reference is a critically damped tracker (natural frequency settle_rate_rad_s, started at the last output and its velocity) of a target moving from the loss pose to the stance along a minimum-jerk S-curve over return_s; valid input returns through a minimum-jerk blend over recover_blend_s. return_s 2.0 = the old hold_s + return_to_stance_s; with the S-curve a loss of 0.3 s has moved 2.7 % of the way (89-96 % of the loss bursts in the MAMMA / MPI-INF-3DHP replays of 2026-11-12 were <= 0.3 s), 1.0 s 50 %. settle_rate 8 rad/s: a reference moving at v0 comes to rest about v0 / (e x 8) = 0.046 rad per rad/s further on, in ~0.5 s. recover_blend_s 0.5: peak blend rate 1.875 / 0.5 = 3.75 per unit distance per second, below the old cosine over 0.3 s (5.2). During the recovery blend the root XY velocity is the blend of the two velocities without the catch-up term (the distance covered during the loss is not chased; with it the 'recovering' windows shook more: MAMMA 0.52 vs 0.40 deg, three start offsets). Measured against 'hold_cosine' on three replays x three start offsets (reports/2026-11-12-gmr-elbow-reference-filter.md section 6): Seq2 sports survived 3/3 vs 2/3, max tilt 26.6 vs 36.5 deg, peak shake 1.35 vs 2.06 deg; shake while lost 0.23 vs 0.33 (MAMMA), 0.18 vs 0.28 (Seq2 upright), 0.57 vs 0.67 deg (sports). Engineering choices evaluated in simulation only (TWIST + MuJoCo replays); not exercised on hardware. mode 'hold_cosine' restores the ported behaviour with the three keys above."
+    },
+    "notes": "Copied. Velocities are zeroed as soon as the reference is invalid (hold); the joints start moving back to the stance hold_s after the last valid reference, i.e. about reference_stale_ms + hold_s = 0.6 s after the vision stream stops. 重构方案 M4 asks for an automatic smooth return 'within 100 ms' of cutting the vision process: these hardware-exercised values do not meet that reading of M4; not changed here (decision for the bench evaluation)."
+  },
+  "shutdown": {
+    "stance_hold_s": 0.5,
+    "gain_decay_s": 1.5,
+    "final_damping_s": 0.5,
+    "notes": "Copied. Safe stop: if tracking/clutching, unclutch smoothly to STANCE first, hold stance_hold_s, decay kp -> 0 and kd -> damping_kd over gain_decay_s (SOFT_STOP), then hold pure damping for final_damping_s. Emergency stop (operator, remote L2+B or any safety fault) latches DAMPING immediately. On the ground the robot sinks once the gains are gone: keep the gantry rope taut before a safe stop."
+  },
+  "damping_kd": 3.0,
+  "stance": {
+    "height_m": 0.7792,
+    "source": "NEW. Pelvis height of the robot spec default_stance (TWIST DEFAULT_MIMIC_OBS_G1, knee 0.4, hip_pitch -0.2, ankle_pitch -0.2) computed with MuJoCo 3.3.7 forward kinematics on the g1_mjcf_sonic_scene43 kinematic model (hands removed): pelvis upright, lowest foot collision box touching z = 0 -> 0.7792 m (0.779174 m). Previously 0.7570 m for SONIC v1.1 default_q (knee 0.669); TWIST's own sim plant starts at 0.793 m before settling onto its foot contacts.",
+    "notes": "Root height of the stance reference given to the policy (TWIST observes root height directly; SONIC ignored it). The joint stance itself is the robot spec default_stance unless the caller passes stance_q."
+  },
+  "safety": {
+    "max_tilt_deg": {
+      "zero_gain": 90.0,
+      "hang": 25.0,
+      "ground": 35.0
+    },
+    "joint_limit_margin_rad": 0.1,
+    "unpowered_joint_limit_margin_rad_per_joint": {
+      "left_ankle_roll_joint": 0.16,
+      "right_ankle_roll_joint": 0.16
+    },
+    "unpowered_margin_notes": "NEW 2026-11-18: applied ONLY in unpowered telemetry stages ('dry_run', 'zero_gain'), never in 'hang' or 'ground'. When unloaded/limp on this G1 hardware, ankle_roll passively sags past -0.2618 - 0.1 = -0.3618 rad (recorded: -0.3634 rad 2026-11-16, -0.3811 rad during 2026-11-17 02:41 SOFT_STOP, -0.3752 rad 2026-11-18). Powered stages keep joint_limit_margin_rad = 0.1 strictly unchanged; dry_run logs an advisory if any joint violates the powered threshold.",
+    "max_joint_speed_rad_s": 20.0,
+    "max_tracking_error_rad": 1.2,
+    "max_target_rate_rad_s": 12.0,
+    "target_rate_dt_clip_s": [
+      0.005,
+      0.1
+    ],
+    "max_motor_temp_c": 75.0,
+    "max_torque_ratio": 1.15,
+    "check_motor_error": true,
+    "release_mode_allowed_stages": [
+      "dry_run",
+      "zero_gain",
+      "hang"
+    ],
+    "release_mode_max_speed_rad_s": 1.0,
+    "pd_reference_stages": [
+      "hang"
+    ],
+    "policy_engage_stages": [
+      "dry_run",
+      "zero_gain",
+      "ground"
+    ],
+    "notes": "Copied except policy_engage_stages (NEW) and target_rate_dt_clip_s (was hard-coded in the old policy_tick, same values). max_tilt_deg: 重构方案 §5.3 suggests > 45 deg for EMERGENCY_DAMPING; the old stricter per-stage values are kept (dry_run uses the zero_gain entry). Hard rules enforced in code (wbc_deploy/safety.py), a configuration cannot relax them: pd_reference_stages and release_mode_allowed_stages never contain 'ground' (no balance / the robot collapses), policy_engage_stages never contains 'hang' (2026-11-11 real gantry, feet off the ground: SONIC following a non-stance reference self-oscillated at 3.8 Hz, ankle pitch speed RMS 3.0/3.8 rad/s, torque peak 77 N m; reproduced in MuJoCo with a rope gantry, independent of reference smoothing). On the gantry a whole-body policy may only hold the STANCE; gantry motion following uses pd_reference."
+  },
+  "remote": {
+    "button_bits": [
+      "R1",
+      "L1",
+      "start",
+      "select",
+      "R2",
+      "L2",
+      "F1",
+      "F2",
+      "A",
+      "B",
+      "X",
+      "Y",
+      "up",
+      "right",
+      "down",
+      "left"
+    ],
+    "damping_combo": [
+      "L2",
+      "B"
+    ],
+    "engage_combo": [
+      "R1",
+      "A"
+    ],
+    "disengage_combo": [
+      "R1",
+      "B"
+    ],
+    "notes": "Copied. wireless_remote[2] | wireless_remote[3] << 8, bit order as unitree_mujoco simulate_python key_map; must be checked on the real remote in dry_run before relying on it (not verified on hardware as of 2026-11-11). A software combo is not an independent stop."
+  },
+  "independent_stop": {
+    "required": "a hardware stop outside this software (gantry + person on the robot's power / Unitree remote damping before entering debug mode). Fill in what is used on the day.",
+    "configured": "龙门架悬挂保护 + 现场人工值守机身电源开关",
+    "notes": "Copied. Checked by the real-robot runner before a powered stage, not by the controller."
+  },
+  "alignment_feasibility": {
+    "source": "NEW. Inputs of g1_teleop/tools/alignment_feasibility.py (offline evaluation only; never read by the controller).",
+    "assets": [
+      "replay_refs_raw",
+      "replay_refs_kp010"
+    ],
+    "tick_hz": 50.0,
+    "alternatives": [
+      {
+        "name": "plan_default",
+        "overrides": {},
+        "notes": "重构方案 §5.3 default (= pose_alignment)"
+      },
+      {
+        "name": "no_wrists",
+        "overrides": {
+          "exclude_groups": [
+            "left_wrist",
+            "right_wrist"
+          ]
+        },
+        "notes": "wrist yaw/pitch are not measured by COCO keypoints (palm from 3 points only)"
+      },
+      {
+        "name": "legs_0.5",
+        "overrides": {
+          "group_max_abs_dev_rad": {
+            "left_leg": 0.5,
+            "right_leg": 0.5
+          }
+        }
+      },
+      {
+        "name": "legs_0.5_no_wrists",
+        "overrides": {
+          "group_max_abs_dev_rad": {
+            "left_leg": 0.5,
+            "right_leg": 0.5
+          },
+          "exclude_groups": [
+            "left_wrist",
+            "right_wrist"
+          ]
+        }
+      },
+      {
+        "name": "all_0.5",
+        "overrides": {
+          "max_abs_dev_rad": 0.5,
+          "group_max_abs_dev_rad": {
+            "left_leg": 0.5,
+            "right_leg": 0.5,
+            "left_arm": 0.5,
+            "right_arm": 0.5
+          }
+        }
+      },
+      {
+        "name": "upper_body_no_wrists",
+        "overrides": {
+          "exclude_groups": [
+            "left_leg",
+            "right_leg",
+            "left_wrist",
+            "right_wrist"
+          ]
+        },
+        "notes": "legs not checked at all: only for an upper-body-only engage"
+      }
+    ],
+    "extra_stances": {
+      "g1_imitation_common_default_q": {
+        "values": [
+          -0.2,
+          0.0,
+          0.0,
+          0.4,
+          -0.2,
+          0.0,
+          -0.2,
+          0.0,
+          0.0,
+          0.4,
+          -0.2,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.4,
+          0.0,
+          1.2,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -0.4,
+          0.0,
+          1.2,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "g1_imitation/core/s6_mujoco_closed_loop.py COMMON_DEFAULT_Q_29: keypoint_ik / GMR posture_default_q (shoulder_roll +-0.4 vs controller stance +-0.2)."
+      },
+      "sonic_v11_default_q": {
+        "values": [
+          -0.312,
+          0.0,
+          0.0,
+          0.669,
+          -0.363,
+          0.0,
+          -0.312,
+          0.0,
+          0.0,
+          0.669,
+          -0.363,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.2,
+          0.2,
+          0.0,
+          0.6,
+          0.0,
+          0.0,
+          0.0,
+          0.2,
+          -0.2,
+          0.0,
+          0.6,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "SONIC v1.1 default_q (NVlabs/GR00T-WholeBodyControl 45c03fac): previous default_stance_rad before 2026-11-13."
+      }
+    }
+  }
+}

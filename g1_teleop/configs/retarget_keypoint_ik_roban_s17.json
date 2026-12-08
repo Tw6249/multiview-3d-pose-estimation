@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "source": "Ported from g1_imitation/config/pipeline_config.json::s45c_keypoint_ik.robots.roban_s17 (git 97c45ce) onto the g1_teleop KeypointIKRetargeter schema (same IK costs, operator calibration, arm gate, and frame plausibility as configs/retarget_keypoint_ik.json).",
+  "notes": "Leju Roban 2.2 (biped_s17 / roban_s17, 21 body DoF, 4-DoF arms with no wrist joints, 1-DoF waist yaw). Simulation / replay only; nothing here is a real-robot result.",
+  "robot": {
+    "spec_config": "robot_roban_s17_21dof",
+    "mjcf_asset": "roban_s17_mjcf_scene_rl",
+    "mjcf_included_assets": ["roban_s17_mjcf_body"],
+    "removed_subtree_roots": ["zhead_1_link"],
+    "max_limit_mismatch_rad": 0.001,
+    "disable_native_ccd": false,
+    "bodies": {
+      "pelvis": "base_link",
+      "torso": "torso",
+      "hip": "leg_{s}1_link",
+      "knee": "leg_{s}4_link",
+      "ankle": "leg_{s}5_link",
+      "foot": "leg_{s}6_link",
+      "shoulder": "zarm_{s}1_link",
+      "elbow": "zarm_{s}4_link",
+      "hand": "zarm_{s}4_link_front"
+    },
+    "wrist_joints": [],
+    "arm_joints": ["zarm_{s}1_joint", "zarm_{s}2_joint", "zarm_{s}3_joint", "zarm_{s}4_joint"],
+    "collision_body_groups": {
+      "left_arm": ["zarm_l3_link", "zarm_l4_link"],
+      "right_arm": ["zarm_r3_link", "zarm_r4_link"],
+      "trunk": ["base_link", "torso", "leg_l1_link", "leg_l2_link", "leg_l3_link", "leg_r1_link", "leg_r2_link", "leg_r3_link"],
+      "left_leg": ["leg_l4_link", "leg_l5_link", "leg_l6_link"],
+      "right_leg": ["leg_r4_link", "leg_r5_link", "leg_r6_link"]
+    },
+    "collision_group_pairs": [["left_arm", "trunk"], ["right_arm", "trunk"], ["left_arm", "right_arm"], ["left_leg", "right_leg"]]
+  },
+  "posture_default_q_sdk_order": {
+    "source": "COMMON_DEFAULT_Q_ROBAN_21 from g1_imitation/core/s6_mujoco_closed_loop.py (git 97c45ce): leg_l1=-0.2 / leg_r1=+0.2 (angled hip-pitch axes), knee +0.4, ankle_pitch -0.2, shoulder_roll +-0.05, elbow -0.2.",
+    "values": [
+      -0.2, 0.0, 0.0, 0.4, -0.2, 0.0,
+      0.2, 0.0, 0.0, 0.4, -0.2, 0.0,
+      0.0,
+      0.0, 0.05, 0.0, -0.2,
+      0.0, -0.05, 0.0, -0.2
+    ]
+  },
+  "startup_blend_s": 0.5,
+  "pelvis_position_cost": 10.0,
+  "pelvis_orientation_cost": 10.0,
+  "pelvis_orientation_axis_scale": [1.0, 1.0, 1.0],
+  "torso_orientation_cost": 5.0,
+  "torso_orientation_axis_scale": [1.0, 1.0, 1.0],
+  "knee_position_cost": 5.0,
+  "foot_position_cost": 10.0,
+  "foot_orientation_cost": 2.0,
+  "foot_orientation_axis_scale": [1.0, 1.0, 1.0],
+  "elbow_position_cost": 3.0,
+  "wrist_position_cost": 3.0,
+  "posture_cost": 0.05,
+  "task_lm_damping": 1.0,
+  "ik_iterations": 3,
+  "ik_damping": 0.001,
+  "ik_solver": "daqp",
+  "wrist_iterations": 0,
+  "wrist_damping": 0.01,
+  "self_collision_avoidance": {
+    "enabled": true,
+    "minimum_distance_m": 0.015,
+    "detection_distance_m": 0.08,
+    "gain": 0.85
+  },
+  "min_views_for_new_motion": 3,
+  "apply_floor_offset": true,
+  "body_frames_overrides": {},
+  "joint_limit_overrides_rad": {
+    "zarm_l1_joint": [-2.80, 1.40],
+    "zarm_l2_joint": [-0.45, 1.92],
+    "zarm_r1_joint": [-2.80, 1.40],
+    "zarm_r2_joint": [-1.92, 0.45]
+  },
+  "foot_orientation_hold": {
+    "enabled": true,
+    "decay_tau_s": 0.25,
+    "recover_max_rad_s": 4.0
+  },
+  "arm_two_view_bridge": {
+    "enabled": true,
+    "max_reproj_px": 5.0,
+    "length_ratio_min": 0.70,
+    "length_ratio_max": 1.30,
+    "max_speed_m_s": 4.0,
+    "max_bridge_s": null
+  },
+  "trunk_two_view_bridge": {
+    "enabled": true,
+    "max_reproj_px": 5.0,
+    "min_3v_anchors": 2,
+    "length_ratio_min": 0.65,
+    "length_ratio_max": 1.35,
+    "max_speed_m_s": 4.0,
+    "max_bridge_s": 1.5
+  },
+  "arm_release_blend_s": 0.25,
+  "max_joint_vel_rad_s": 8.0,
+  "arm_gate": {
+    "mode": "arm_freeze",
+    "length_ratio_min": 0.55,
+    "length_ratio_max": 1.45,
+    "min_calibration_samples": 3,
+    "swivel_min_sin_bend": 0.25
+  },
+  "operator_calibration": {
+    "calibration_s": 0.5,
+    "min_calibration_samples": 3,
+    "max_sample_gap_s": 0.5,
+    "min_trunk_views": 3,
+    "min_point_views": 3,
+    "max_trunk_reprojection_px": 10.0,
+    "max_standing_ankle_z_m": 0.25,
+    "standing_hip_to_leg_ratio_range": [0.9, 1.3],
+    "leg_symmetry_ratio_range": [0.8, 1.25],
+    "standing_hip_height_m_range": [0.6, 1.2],
+    "standing_shoulder_width_m_range": [0.22, 0.65],
+    "standing_torso_length_m_range": [0.30, 0.80],
+    "standing_hip_width_m_range": [0.10, 0.45],
+    "calibration_max_xy_radius_m": 3.0,
+    "recalibrate_after_lost_s": 3.0,
+    "segment_refinement": {
+      "enabled": true,
+      "segments": ["left_upper_arm", "right_upper_arm", "left_forearm", "right_forearm"],
+      "max_samples": 300
+    },
+    "max_abs_floor_offset_m": 0.2
+  },
+  "frame_plausibility": {
+    "enabled": true,
+    "length_ratio_min": 0.55,
+    "length_ratio_max": 1.45,
+    "hip_height_ratio_range": [0.3, 1.3],
+    "max_lowest_foot_z_m": 0.5,
+    "max_horizontal_speed_m_s": 4.0,
+    "max_vertical_speed_m_s": 2.5,
+    "speed_check_max_gap_s": 0.5
+  }
+}

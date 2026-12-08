@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "notes": "Work package perc_2d. Derived models: built by g1_teleop.perception_3d.backend_ort.ensure_model from the source asset named in derived_from (transformation = derivation); sha256 pins the bytes produced on 2026-11-11 with onnx 1.18.0 in the vision runtime. A rebuild with other bytes is an AssetHashMismatch, never used silently. The three derived files are byte-identical to the ones the old code wrote under outputs/local_cpu/vision-models/{pure_gpu,cpu_nms}/ (sha256 compared 2026-11-11).",
+  "assets": {
+    "perc2d_rtmw_m_fp16_static_reshape": {
+      "path": "outputs/g1_teleop/perc_2d/models/rtmw-dw-l-m_256x192_fp16.static_reshape.onnx",
+      "sha256": "657c17251c3184b6b153f578a1c8039cd6ad99b43b8cebcbab6646cecceb89da",
+      "kind": "file",
+      "derived_from": "rtmw_m_fp16_onnx",
+      "derivation": "rtmw_static_reshape",
+      "provenance": "rtmw_m_fp16_onnx with opset >= 12 and the Shape->Slice->Concat shape subgraphs of Reshape_344 / Reshape_363 folded to the constant [0, 0, -1] (port of g1_imitation _ensure_opset12_rtmw_onnx); all nodes on the CUDA EP, CUDA-graph capturable",
+      "license": "Apache-2.0 (OpenMMLab RTMPose / rtmlib)"
+    },
+    "perc2d_rtmw_m_fp32_static_reshape": {
+      "path": "outputs/g1_teleop/perc_2d/models/rtmw-dw-l-m_simcc-cocktail14_270e-256x192_20231122.static_reshape.onnx",
+      "sha256": "f7132ca5c7264d64b274edd13c7a1976f2f3fd76d7d82ef5d441435dcd20832e",
+      "kind": "file",
+      "derived_from": "rtmw_m_fp32_onnx",
+      "derivation": "rtmw_static_reshape",
+      "provenance": "rtmw_m_fp32_onnx (opset 11 -> 12) with the same reshape folding as perc2d_rtmw_m_fp16_static_reshape",
+      "license": "Apache-2.0 (OpenMMLab RTMPose / rtmlib)"
+    },
+    "perc2d_yolox_tiny_prenms": {
+      "path": "outputs/g1_teleop/perc_2d/models/yolox_tiny_8xb8-300e_humanart-6f3252f9.prenms.onnx",
+      "sha256": "b03e2d470fef2847a3647034ff4bfcb8d94adb40987711ff08cce092db889691",
+      "kind": "file",
+      "derived_from": "yolox_tiny_onnx",
+      "derivation": "yolox_prenms",
+      "provenance": "yolox_tiny_onnx cut before its NonMaxSuppression (onnx.utils.extract_model; port of g1_imitation _ensure_cpu_nms_yolox_onnx); outputs boxes (1, 3549, 4) xyxy and scores (1, 80, 3549); NMS on the host",
+      "license": "Apache-2.0"
+    },
+    "trt10_libs": {
+      "path": "outputs/g1_teleop/envs/trt10/tensorrt_libs",
+      "kind": "dir",
+      "check_file": "libnvinfer.so.10",
+      "sha256": "366342e2c2da994d281237449a16c23a44cbfb5a4806d3de6a8c68d995a7c5de",
+      "provenance": "NVIDIA tensorrt-cu12-libs==10.9.0.34 wheel (pypi.nvidia.com), installed 2026-11-12 with uv pip install --target outputs/g1_teleop/envs/trt10 --no-deps (beside the vision runtime, which is not modified); holds libnvinfer.so.10, libnvinfer_plugin.so.10, libnvonnxparser.so.10, libnvinfer_builder_resource.so.10.9.0. TensorRT >= 10.8 is required for the RTX 5090 (sm_120); 10.9 is the version onnxruntime-gpu 1.22's TensorRT EP was built against.",
+      "license": "NVIDIA TensorRT license (proprietary; local use, not redistributable)"
+    }
+  }
+}

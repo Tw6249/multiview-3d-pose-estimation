@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "source": "perc_core work package (重构方案 §3.2-3.3). Values ported from g1_imitation (git 97c45ce + working tree 2026-11-11): scripts/hik_realtime_stream.py (live settings that produced the 2026-11-11 logs), g1_imitation/config/pipeline_config.json::s2_triangulation / s3_temporal_filter and g1_imitation/config/realtime_reference_gate.json::frame_gate. Every threshold is an engineering choice, not a validated statistic.",
+  "notes": "Pixel thresholds refer to the 812x620 (2x2 binning) calibration calib_rig_bin2; scale them if the image size changes. Time base of every stateful check: Keypoints2D.t_capture_s (camera PTP s).",
+  "triangulation": {
+    "min_confidence": 0.3,
+    "reprojection_inlier_px": 15.0,
+    "min_inlier_views": 2,
+    "max_joint_speed_m_s": 7.5,
+    "max_history_gap_s": 0.15,
+    "source": "min_confidence 0.30 and reprojection 15 px = MultiViewTriangulator(c_min=0.30, reproj_outlier_threshold_px=15.0) in scripts/hik_realtime_stream.py (pipeline_config.json says 0.35 but the live run used 0.30). max_joint_speed_m_s 7.5 = the live run's fixed 0.25 m per frame at 30 Hz (0.25 / 0.0333 s); max_history_gap_s 0.15 = old MultiViewTriangulator default.",
+    "notes": "Changed semantics vs. the old S2: the inter-frame step is a reject-only gate on real dt (the old code clamped the point towards the previous one); a point needs >= min_inlier_views cameras within reprojection_inlier_px (the old code reported max(2, inliers)). Set max_joint_speed_m_s to null to disable the speed gate."
+  },
+  "temporal_filter": {
+    "mode": "one_euro",
+    "max_hold_s": 0.08,
+    "reset_gap_s": 0.15,
+    "floor_prior": "off",
+    "floor_z_m": 0.0,
+    "one_euro": {
+      "min_cutoff_hz": 1.0,
+      "beta_s_per_m": 64.0,
+      "derivative_cutoff_hz": 1.0,
+      "source": "Selected 2026-11-11 (perc_core) in SIMULATION: real operator motion from live_frames_dqzero 8100-11000 (A) and live_frames_passthrough 19100-21900 (C), zero-phase 6 Hz low-passed and resampled to 60 Hz, projected into calib_rig_bin2 with its distortion, logged per-camera confidences, iid Gaussian pixel noise, triangulated with this config. Pre-registered rule: minimum mean RMS error over A and C at sigma 2 px on the grid fc_min {1,2,3,4,6,8} Hz x beta {4,8,16,32,64} s/m (fc_d 1 Hz, the 1-euro authors' recommendation and the old value) -> (1.0, 64). Constraint from 重构方案 §3.3 / the work package (static noise reduction >= 50 %) checked afterwards: 53 % at 2 px, 63 % at 1 px (beta 128 would give 42 %).",
+      "notes": "Measured vs kalman_3x3 at 2 px: RMS 5.52 / 5.30 / 5.18 mm vs 6.28 / 6.33 / 6.28 mm (A / C / held-out B), >5 Hz jitter 2.00 / 1.94 / 1.81 vs 2.99 / 2.97 / 2.92 mm, limb lag 14-17 ms vs 0 ms (1/60 s lag resolution). At 1 px on B the RMS is worse than kalman_3x3 (3.47 vs 3.25 mm) while jitter is lower (0.96 vs 1.66 mm). The RMS surface is flat (5.4-5.5 mm for several settings). Derivative noise raises the cutoff at rest, so static smoothing weakens as pixel noise grows. Synthetic iid noise, not the real RTMW error; no real-robot claim. Old values (fc_min 1.2 Hz, beta 0.04 s/m) gave 60 ms lag at 3 Hz (strict xfail in tests/test_s3_temporal_filter.py)."
+    },
+    "kalman_3x3": {
+      "accel_noise_m_s2": 4.5,
+      "pos_process_noise_m_s": 0.008,
+      "velocity_decay_tau_s": 0.06,
+      "maneuver_chi2_threshold": 3.5,
+      "maneuver_gain": 12.0,
+      "default_obs_sigma_m": 0.015,
+      "use_triangulation_covariance": false,
+      "source": "pipeline_config.json::s3_temporal_filter (the live kalman_3x3 configuration of 2026-11-11).",
+      "notes": "use_triangulation_covariance false: g1_teleop/reports/2026-11-11-jitter-mitigation.md found that feeding the S2 covariance (7.9 mm at 3.5 px) instead of the 15 mm prior weakened smoothing (S3 position std 6.58 -> 6.89 mm)."
+    },
+    "source": "mode one_euro = 重构方案 §3.3. max_hold_s 0.08 / reset_gap_s 0.15 = pipeline_config.json::s3_temporal_filter.",
+    "notes": "floor_prior off by default: the old filter always clamped z >= 0, which hides negative heights from the 重构方案 M2 check (feet at 0 +- 2 cm); 'clamp' is available and every clamped point is counted in FilterResult.n_floor_clamped."
+  },
+  "gate": {
+    "min_core_views": 2,
+    "min_trunk_views": 2,
+    "max_trunk_reprojection_px": 10.0,
+    "calibration_s": 0.5,
+    "min_calibration_samples": 10,
+    "standing_hip_height_m_range": [0.6, 1.2],
+    "standing_shoulder_width_m_range": [0.22, 0.65],
+    "standing_torso_length_m_range": [0.30, 0.80],
+    "standing_hip_width_m_range": [0.10, 0.45],
+    "calibration_max_xy_radius_m": 3.0,
+    "max_standing_ankle_z_m": 0.25,
+    "standing_hip_to_leg_ratio_range": [0.9, 1.3],
+    "leg_symmetry_ratio_range": [0.8, 1.25],
+    "length_ratio_min": 0.55,
+    "length_ratio_max": 1.45,
+    "hip_height_ratio_range": [0.3, 1.3],
+    "max_lowest_foot_z_m": 0.5,
+    "max_horizontal_speed_m_s": 4.0,
+    "max_vertical_speed_m_s": 2.5,
+    "speed_check_max_gap_s": 0.5,
+    "recalibrate_after_lost_s": 3.0,
+    "source": "All thresholds from g1_imitation/config/realtime_reference_gate.json::frame_gate except: min_core_views 2 (重构方案 §3.3 DEGRADED rule); calibration_s 0.5 = the old IK calibration window (pipeline_config.json::s45c_keypoint_ik.calibration_s) that bounded the old gate's calibration; min_calibration_samples 10 (old 3).",
+    "notes": "Raised min_calibration_samples because g1_teleop/reports/2026-11-11-retarget-keypoint-smoothing.md found a ~5-frame calibration fragile; 10 is a choice, not fitted. Real standing operator in the 2026-11-11 dqzero log (logged tracking frames): mid-hip height p5-p95 0.866-0.890 m, hip/leg ratio 1.107-1.156, leg symmetry 0.985-1.034, ankle z 0.104-0.136 m (all inside the ranges above)."
+  },
+  "pipeline": {
+    "validate_inputs": true,
+    "check_image_size": true,
+    "notes": "validate_inputs runs FrameBundle / Keypoints2D .validate() on every frame; check_image_size rejects frames whose size differs from the calibration's image_size_wh."
+  }
+}

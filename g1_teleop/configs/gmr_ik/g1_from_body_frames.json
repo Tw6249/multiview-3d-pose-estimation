@@ -1,0 +1,369 @@
+{
+  "schema": "GMR ik_config (general_motion_retargeting/ik_configs/*.json of YanjieZe/GMR 25f56db79ac411258b377b6d4ccba0c8ff3372ac): ik_match_table1/2 map robot link -> [human_body, position_weight, rotation_weight, position_offset_m (link frame), rotation_offset_wxyz] with target R_link = R_human * R_offset and target p_link = p_human + R_link * position_offset. Extra g1_teleop keys: scale_groups, *_note, weights_source, offsets_derivation.",
+  "source": "Written for g1_teleop on 2026-11-11 (work package gmr). Human bodies = contracts.messages.BodyFrames (BODY_FRAMES_6D + BODY_POINTS_3D) built by retargeting/body_frames.py; robot = the sha256-pinned SONIC G1 kinematic model of retargeting/robot_model.py (asset g1_mjcf_sonic_scene43), NOT GMR's g1_mocap_29dof.xml (same joint order; GMR's joint ranges are narrower on 15 joints and its torso sits 10 mm lower).",
+  "notes": "Simulation / replay only. Weights are copied from GMR smplx_to_g1.json for the analogous link, not tuned on any acceptance metric; offsets are computed by g1_teleop.retargeting.gmr_backend.derive_ik_offsets and checked in g1_teleop/tests/test_gmr_config.py (a hand edit makes that test fail).",
+  "robot_root_name": "pelvis",
+  "human_root_name": "pelvis",
+  "ground_height": 0.0,
+  "ground_height_note": "GMR subtracts ground_height * z from every position offset. 0: the floor is handled by the operator calibration (floor offset + ground shift, see gmr_backend.py Method 1/3).",
+  "use_ik_match_table1": true,
+  "use_ik_match_table2": true,
+  "human_scale_table": {
+    "pelvis": 1.0,
+    "torso": 1.0,
+    "left_knee": 1.0,
+    "right_knee": 1.0,
+    "left_foot": 1.0,
+    "right_foot": 1.0,
+    "left_elbow": 1.0,
+    "right_elbow": 1.0,
+    "left_hand": 1.0,
+    "right_hand": 1.0
+  },
+  "scale_groups": {
+    "pelvis": "leg",
+    "torso": "upper",
+    "left_knee": "leg",
+    "right_knee": "leg",
+    "left_foot": "leg",
+    "right_foot": "leg",
+    "left_elbow": "upper",
+    "right_elbow": "upper",
+    "left_hand": "upper",
+    "right_hand": "upper"
+  },
+  "human_scale_table_note": "Used only with scaling 'root_relative' (configs/retarget_gmr.json). Unlike GMR (absolute factors x actual_height / human_height_assumption), each value multiplies the operator-calibrated factor of its scale group: 'leg' = robot leg / human leg (median thigh + shank), 'upper' = (robot trunk + arm) / (human trunk + arm). human_height_assumption is not used (no height input).",
+  "ik_match_table1": {
+    "pelvis": [
+      "pelvis",
+      100,
+      10,
+      [
+        2.3309048882216854e-06,
+        0.0,
+        0.1027
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "torso_link": [
+      "torso",
+      0,
+      10,
+      [
+        -0.019737976126450486,
+        -5.0000000000050004e-06,
+        -0.23496128349210127
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_knee_link": [
+      "left_knee",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right_knee_link": [
+      "right_knee",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_ankle_roll_link": [
+      "left_foot",
+      100,
+      10,
+      [
+        0.0,
+        0.0,
+        -0.017557999999999963
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right_ankle_roll_link": [
+      "right_foot",
+      100,
+      10,
+      [
+        0.0,
+        0.0,
+        -0.017557999999999963
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_elbow_link": [
+      "left_elbow",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right_elbow_link": [
+      "right_elbow",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_wrist_yaw_link": [
+      "left_hand",
+      10,
+      10,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.7071067811865476,
+        -0.7071067811865475,
+        1.9809417004729584e-20,
+        -1.0226333150458501e-20
+      ]
+    ],
+    "right_wrist_yaw_link": [
+      "right_hand",
+      10,
+      10,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.7071067811865476,
+        0.7071067811865475,
+        1.9809417004729584e-20,
+        1.0226333150458501e-20
+      ]
+    ]
+  },
+  "ik_match_table2": {
+    "pelvis": [
+      "pelvis",
+      100,
+      5,
+      [
+        2.3309048882216854e-06,
+        0.0,
+        0.1027
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "torso_link": [
+      "torso",
+      0,
+      10,
+      [
+        -0.019737976126450486,
+        -5.0000000000050004e-06,
+        -0.23496128349210127
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_knee_link": [
+      "left_knee",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right_knee_link": [
+      "right_knee",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_ankle_roll_link": [
+      "left_foot",
+      100,
+      50,
+      [
+        0.0,
+        0.0,
+        -0.017557999999999963
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right_ankle_roll_link": [
+      "right_foot",
+      100,
+      50,
+      [
+        0.0,
+        0.0,
+        -0.017557999999999963
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_elbow_link": [
+      "left_elbow",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right_elbow_link": [
+      "right_elbow",
+      10,
+      0,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "left_wrist_yaw_link": [
+      "left_hand",
+      10,
+      5,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.7071067811865476,
+        -0.7071067811865475,
+        1.9809417004729584e-20,
+        -1.0226333150458501e-20
+      ]
+    ],
+    "right_wrist_yaw_link": [
+      "right_hand",
+      10,
+      5,
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.7071067811865476,
+        0.7071067811865475,
+        1.9809417004729584e-20,
+        1.0226333150458501e-20
+      ]
+    ]
+  },
+  "weights_source": {
+    "pelvis": "GMR smplx_to_g1 pelvis: table1 (100, 10), table2 (100, 5).",
+    "torso": "GMR smplx_to_g1 torso_link (spine3): (0, 10) in both tables.",
+    "foot": "GMR smplx_to_g1 *_toe_link: table1 (100, 10), table2 (100, 50). Mapped to *_ankle_roll_link (the SONIC model has no toe link).",
+    "hand": "GMR smplx_to_g1 *_wrist_yaw_link: table1 rotation 10, table2 (10, 5). Position weight 10 also in table1: GMR's table1 fixes the arm through shoulder-yaw / elbow / wrist ROTATION targets, which body frames cannot provide.",
+    "knee_elbow": "Position weight 10 (GMR smplx_to_g1 table2 knee / elbow position weight) in both tables; rotation weight 0 (重构方案 §4.2.3: elbows / knees position only; their orientation is not observable from 3 collinear-prone points, 重构方案 §4.1).",
+    "runtime_scaling": "At run time every rotation weight is multiplied by the frame's orientation_quality (configs/retarget_gmr.json rotation_weight_quality_scaling); an unknown orientation (quat None) removes the rotation task of that body for that frame."
+  },
+  "offsets_derivation": "derive_ik_offsets (gmr_backend.py) at the reference pose q_ref = 0 of the kinematic model (upright, legs straight, feet flat, upper arms down, forearms forward, wrists neutral): R_offset = R_human_ref^T R_link(q_ref). pelvis / torso / feet: human reference frame = world axes (contract BodyPose conventions in the upright pose) and R_link(q_ref) = identity, so R_offset = identity. Hands: human hand axes in wrist_yaw_link coordinates = HAND_AXES_IN_LINK (ASSUMPTION: G1 wrist zero = neutral handshake hand, palm medial, thumb side +Z_link, from the rubber-hand mesh: thinnest extent along Y_link, fingers curling to -Y_link on the left hand), equal to keypoint_ik's hand_frame_to_wrist_link. Position offsets = link origin minus the robot point that corresponds to the human frame origin (pelvis: mean virtual hip centre; torso: mean virtual shoulder; foot: ankle-pitch origin; hand / elbow / knee: the link origin itself), in link coordinates."
+}
